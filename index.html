@@ -62,6 +62,7 @@ h3{margin:0;font-size:15px}
 pre{margin:0;padding:8px 10px;background:var(--bg);border:1px solid var(--line);border-radius:8px;font:13px/1.4 var(--mono);max-height:160px;overflow:auto}
 details summary{cursor:pointer;color:var(--muted);font-size:14px}
 .linha{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.opcoes{padding:6px 10px 8px}
 @media(max-width:860px){
   html,body{height:auto}body{overflow:auto}
   .principal-area{flex:none}
@@ -98,24 +99,22 @@ if(typeof Blockly==='undefined'){
       <div class="barra">
         <button class="btn verde" id="btnExec" title="Executar">▶</button>
         <button class="btn" id="btnParar" title="Parar">⏹</button>
+        <button class="btn pequeno" id="btnFesta" title="Ver o Dummy feliz">🎉 Festa</button>
         <span class="esp"></span>
         <button class="btn pequeno" id="btnLimpar" title="Apagar o desenho">🧽 Limpar</button>
       </div>
-      <div class="area"><canvas id="mesa" width="600" height="660" aria-label="Mesa vista de cima, com o braço e a folha quadriculada"></canvas></div>
+      <div class="area"><canvas id="mesa" width="600" height="660" aria-label="Mesa vista de cima, com o braço, a folha quadriculada e o rosto do Dummy"></canvas></div>
+      <div class="linha opcoes">
+        <button class="btn pequeno" id="ferr" title="Troca a ponta do braço">Ponta: ✏️ caneta</button>
+        <label class="dica"><input type="checkbox" id="rapido"> rápido</label>
+        <label class="dica"><input type="checkbox" id="voz" checked> voz</label>
+        <label class="dica"><input type="checkbox" id="som" checked> 🔊 som</label>
+      </div>
     </div>
     <div class="cartao">
       <h3>🎯 Missão</h3>
       <div class="missoes" id="missoes"></div>
       <p class="res" id="res" aria-live="polite"></p>
-    </div>
-    <div class="cartao">
-      <div class="rosto"><canvas id="matriz" width="96" height="96" aria-label="Rosto do Dummy Lite"></canvas>
-        <div class="linha">
-          <button class="btn pequeno" id="ferr" title="Troca a ponta do braço">Ponta: ✏️ caneta</button>
-          <label class="dica"><input type="checkbox" id="rapido"> rápido</label>
-          <label class="dica"><input type="checkbox" id="voz" checked> voz</label>
-        </div>
-      </div>
     </div>
     <div class="cartao">
       <div class="linha" id="enviar">
@@ -189,9 +188,10 @@ function render(){
   g.strokeStyle='#546e7a';g.lineWidth=11;g.beginPath();g.moveTo(tx(c[0]),ty(c[1]));g.lineTo(tx(S.x),ty(S.y));g.stroke();
   g.fillStyle='#263238';g.beginPath();g.arc(tx(M.baseX),ty(M.baseY),18,0,7);g.fill();g.beginPath();g.arc(tx(c[0]),ty(c[1]),9,0,7);g.fill();
   g.fillStyle=S.baixa?(S.tool==='caneta'?'#1d3fbf':'#e67e22'):'#b0bec5';g.strokeStyle='#263238';g.lineWidth=2;g.beginPath();g.arc(tx(S.x),ty(S.y),S.baixa?7:5,0,7);g.fill();g.stroke();
+  desenharCara(g);
 }
 let alvoTraco=null;
-let LAB=null,chegouMeta=false,semParedes=false,vistos=new Set();
+let LAB=null,chegouMeta=false,semParedes=false,vistos=new Set(),ordem=[];
 // ===== Labirintos: o caminho é uma "estrada" sobre os pontos da folha (coluna 0..5, linha 0..4; cada casa = 4 cm) =====
 const pontoLab=(c,r)=>[ZONA.x0+c*CASA,ZONA.y0+r*CASA];
 function montarLab(l){const segs=[];l.estradas.forEach(e=>{for(let i=1;i<e.length;i++)segs.push([...pontoLab(...e[i-1]),...pontoLab(...e[i])])});return{segs,meta:pontoLab(...l.meta)}}
@@ -225,9 +225,40 @@ function descreverFigura(f){const v=vertices(tracos);
   const nome={triangulo:'triângulo',quadrado:'quadrado',retangulo:'retângulo'}[f.tipo],n={triangulo:3,quadrado:4,retangulo:4}[f.tipo];
   if(v.length!==n)return `Seu desenho tem ${v.length} lados e o ${nome} tem ${n}.`;
   return f.tipo==='triangulo'?'O triângulo precisa de lados com pelo menos 2 casas.':'Os lados não têm o tamanho pedido.'}
-// ===== Rosto (matriz 8x8) =====
-function desenharRosto(){const c=$('#matriz'),g=c.getContext('2d');g.fillStyle='#10140f';g.fillRect(0,0,96,96);const L=ROSTOS[S.rosto];
-  for(let l=0;l<8;l++)for(let k=0;k<8;k++){const on=(L[l]>>(7-k))&1;g.fillStyle=on?'#ffb000':'#2a2f26';g.beginPath();g.arc(6+k*12,6+l*12,4.6,0,7);g.fill()}}
+// ===== Rosto do Dummy (matriz 8x8): fica na mesa, perto da base do braço =====
+let animAte=0,animMs=1,bipAte=0,bipTexto='';
+const CARA={x:6.4,y:26.6,lado:6.6};   // centro e tamanho (cm) da caixa com a matriz de LEDs
+function desenharRosto(){render()}
+function desenharCara(g){
+  const agora=performance.now(),vivo=agora<animAte,t=vivo?(agora-(animAte-animMs))/1000:0;
+  const pulo=vivo?-Math.abs(Math.sin(t*9))*.9*PX:0,esc=vivo?1+.05*Math.sin(t*18):1,L=CARA.lado*PX,c=L/8;
+  g.save();g.translate(tx(CARA.x),ty(CARA.y)+pulo);g.scale(esc,esc);
+  g.fillStyle='#2b343a';g.strokeStyle='#161c20';g.lineWidth=3;g.beginPath();(g.roundRect?g.roundRect(-L/2-9,-L/2-9,L+18,L+18,12):g.rect(-L/2-9,-L/2-9,L+18,L+18));g.fill();g.stroke();
+  g.fillStyle='#10140f';g.fillRect(-L/2,-L/2,L,L);
+  const R=ROSTOS[S.rosto];
+  for(let l=0;l<8;l++)for(let k=0;k<8;k++){const on=(R[l]>>(7-k))&1;g.fillStyle=on?(vivo?'#ffd84d':'#ffb000'):'#2a2f26';
+    if(on&&vivo){g.shadowColor='#ffb000';g.shadowBlur=10}else g.shadowBlur=0;
+    g.beginPath();g.arc(-L/2+c*(k+.5),-L/2+c*(l+.5),c*.38,0,7);g.fill()}
+  g.shadowBlur=0;g.restore();
+  g.font='bold 13px sans-serif';g.fillStyle='#fff';g.textAlign='center';g.fillText('Dummy',tx(CARA.x),ty(CARA.y)+L/2+24);
+  if(vivo){g.font='22px sans-serif';[[-1,-1],[1,-1.1],[1.1,.5]].forEach(([dx,dy],i)=>{if(Math.sin(t*10+i*2)>-.3)g.fillText('✨',tx(CARA.x)+dx*(L/2+22),ty(CARA.y)+dy*(L/2+4))})}
+  if(agora<bipAte&&bipTexto){g.font='bold 17px sans-serif';const w=g.measureText('♪ '+bipTexto).width+18,bx=tx(CARA.x)+L/2+14,by=ty(CARA.y)-L/2-6;
+    g.fillStyle='#fff';g.strokeStyle='#14211F';g.lineWidth=2;g.beginPath();(g.roundRect?g.roundRect(bx,by-14,w,28,12):g.rect(bx,by-14,w,28));g.fill();g.stroke();
+    g.fillStyle='#14211F';g.textAlign='left';g.fillText('♪ '+bipTexto,bx+8,by+6)}
+  g.textAlign='start'}
+function animar(ms){animAte=performance.now()+ms;animMs=ms;(function f(){render();if(performance.now()<Math.max(animAte,bipAte))requestAnimationFrame(f)})()}
+// ===== Sons (bips): as mesmas notas de sons.h no firmware. Cada nota = [Hz, ms] =====
+let AC=null;
+const ctxAudio=()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}};
+const SONS={BIP:[[880,120]],FELIZ:[[660,90],[880,90],[1175,180]],TRISTE:[[520,200],[440,200],[330,380]],VITORIA:[[523,110],[659,110],[784,110],[1047,300]]};
+const FALAS={BIP:['bip!'],FELIZ:['bip','bip','biiip!'],TRISTE:['bu','buu','buuu...'],VITORIA:['dó','mi','sol','DÓ!']};
+async function tocar(nome,id){
+  const notas=SONS[nome];if(!notas)return;const ac=$('#som').checked?ctxAudio():null;
+  for(let i=0;i<notas.length;i++){const [f,ms]=notas[i];if(id!==undefined&&(id!==atual||S.parar))return;
+    if(ac&&f){const o=ac.createOscillator(),gn=ac.createGain(),t0=ac.currentTime;o.type='square';o.frequency.value=f;gn.gain.setValueAtTime(.05,t0);gn.gain.setValueAtTime(0,t0+ms/1000-.012);o.connect(gn);gn.connect(ac.destination);o.start(t0);o.stop(t0+ms/1000)}
+    bipTexto=FALAS[nome][Math.min(i,FALAS[nome].length-1)];bipAte=performance.now()+ms+40;animar(Math.max(ms,120));
+    await espera(ms+25)}}
+async function celebrar(){S.rosto='FELIZ';animar(1600);await tocar('VITORIA')}   // atividade completa: o Dummy fica feliz e faz bip de vitória
 
 // ===== Execução no simulador: mesmas linhas de texto do firmware (executar() no braco_lite.ino) =====
 const frame=()=>new Promise(r=>requestAnimationFrame(r)), espera=ms=>new Promise(r=>setTimeout(r,ms));
@@ -264,6 +295,7 @@ async function execSim(id,linha){
     return await ponta(id,false)?'':'parei'}
   if(c==='repouso'){if(!await ponta(id,false))return 'parei';return await andarReto(id,REPOUSO[0],REPOUSO[1])?'':'parei'}
   if(c==='esperar'){if(isNaN(n[0]))return 'use esperar S';await espera($('#rapido').checked?30:n[0]*1000);return id!==atual||S.parar?'parei':''}
+  if(c==='som'){const k=(p[1]||'').toUpperCase();if(!SONS[k])return 'som desconhecido';await tocar(k,id);return id!==atual||S.parar?'parei':''}
   if(c==='rosto'){const k=(p[1]||'').toUpperCase();if(!ROSTOS[k])return 'rosto desconhecido';S.rosto=k;desenharRosto();return ''}
   return 'comando desconhecido'}
 
@@ -279,6 +311,7 @@ function definirBlocos(){
     {type:'l_descer',message0:'✏️ ⬇️',...st,colour:cor.ponta,tooltip:'Descer a ponta: agora desenha ou empurra'},
     {type:'l_subir',message0:'✏️ ⬆️',...st,colour:cor.ponta,tooltip:'Levantar a ponta: anda sem desenhar'},
     {type:'l_circulo',message0:'⭕',...st,colour:cor.ponta,tooltip:'Desenhar um círculo em volta do ponto onde está'},
+    {type:'l_som',message0:'🔊 %1',args0:[{type:'field_dropdown',name:'S',options:[['🔊 bip','BIP'],['😀 feliz','FELIZ'],['😢 triste','TRISTE'],['🏆 vitória','VITORIA']]}],...st,colour:cor.rosto,tooltip:'Tocar um som (bip)'},
     {type:'l_rosto',message0:'🙂 %1',args0:[{type:'field_dropdown',name:'R',options:EMO}],...st,colour:cor.rosto,tooltip:'Mostrar um rosto'},
     {type:'l_andar',message0:'🚶 %1 %2 casas',args0:[{type:'field_dropdown',name:'D',options:[['⬆️','l_frente'],['⬇️','l_tras'],['⬅️','l_esq'],['➡️','l_dir'],['↗️','l_ne'],['↘️','l_se'],['↙️','l_so'],['↖️','l_no']]},{type:'field_dropdown',name:'N',options:[1,2,3,4,5].map(n=>[''+n,''+n])}],...st,colour:cor.mover,tooltip:'Andar várias casas de uma vez'},
     {type:'l_ir',message0:'📍 ir para x %1 y %2',args0:[{type:'field_number',name:'X',value:5,min:5,max:25,precision:1},{type:'field_number',name:'Y',value:3,min:3,max:19,precision:1}],...st,colour:cor.mover,tooltip:'Ir até o ponto (x, y) da folha, em centímetros'},
@@ -287,7 +320,7 @@ function definirBlocos(){
     {type:'l_repetir',message0:'🔁 %1 ×',args0:[{type:'field_dropdown',name:'N',options:[2,3,4,5,6].map(n=>[''+n,''+n])}],message1:'%1',args1:[{type:'input_statement',name:'FAZER'}],...st,colour:cor.ctl,tooltip:'Repetir'}])}
 // Paleta em categorias (como no Scratch): só aparecem as categorias que têm blocos no nível.
 const CATEGORIAS=[['Mover','#4C97FF',['l_andar','l_ir','l_frente','l_tras','l_esq','l_dir','l_ne','l_se','l_so','l_no']],
-  ['Caneta','#3DB54A',['l_descer','l_subir','l_circulo','l_quadrado']],['Rosto','#9966FF',['l_rosto']],['Repetir','#FF9F1A',['l_repetir','l_repetir_n']]];
+  ['Caneta','#3DB54A',['l_descer','l_subir','l_circulo','l_quadrado']],['Rosto e som','#9966FF',['l_rosto','l_som']],['Repetir','#FF9F1A',['l_repetir','l_repetir_n']]];
 const toolboxDe=lista=>({kind:'categoryToolbox',contents:CATEGORIAS.map(([nome,colour,ts])=>({kind:'category',name:nome,colour,contents:ts.filter(t=>lista.includes(t)).map(t=>({kind:'block',type:t,gap:6}))})).filter(c=>c.contents.length)});
 function abrirPaleta(){try{const tb=ws.getToolbox();tb.getFlyout().autoClose=false;tb.selectItemByPosition(0)}catch(e){}}   // a paleta fica aberta, sem fechar ao clicar fora
 const PROG_INICIAL={blocks:{languageVersion:0,blocks:[{type:'l_inicio',x:20,y:16,deletable:false,next:{block:{type:'l_rosto',fields:{R:'FELIZ'}}}}]}};
@@ -323,6 +356,7 @@ function compilar(){
         if(x-CASA<ZONA.x0-.01||x+CASA>ZONA.x1+.01||y-CASA<ZONA.y0-.01||y+CASA>ZONA.y1+.01){aviso='Cuidado: o círculo sai da folha.';break}
         add(`circulo ${x} ${y} ${CASA}`,b);x+=CASA;baixa=false;break;
       case 'l_rosto':add('rosto '+b.getFieldValue('R'),b);break;
+      case 'l_som':add('som '+b.getFieldValue('S'),b);break;
       case 'l_repetir':for(let i=0;i<+b.getFieldValue('N');i++)seq(b.getInputTargetBlock('FAZER'));break}};
   seq(raiz.getNextBlock());add('repouso',raiz);return{cmds:out,aviso}}
 
@@ -335,7 +369,7 @@ function cobre(alvo,desenhado){   // cada ponto do alvo (a cada 0,5 cm) tem um t
   desenhado.forEach(s=>total+=Math.hypot(s[2]-s[0],s[3]-s[1]));return total<=comp*1.35}
 const SETAS4=['l_frente','l_tras','l_esq','l_dir'],DIAG=['l_ne','l_se','l_so','l_no'];
 const NIVEIS={
- 1:{nome:'1º ano',desc:'Setas e a ponta',blocos:[...SETAS4,'l_descer','l_subir','l_rosto'],missoes:[
+ 1:{nome:'1º ano',desc:'Setas e a ponta',blocos:[...SETAS4,'l_descer','l_subir','l_rosto','l_som'],missoes:[
    {i:'😀',t:'Rosto',d:'Faça o Dummy Lite sorrir.',dica:'Use o bloco 🙂 e escolha 😀.',ok:()=>S.rosto==='FELIZ'&&usouRosto},
    {i:'➖',t:'Linha',d:'Desenhe uma linha reta de três casas.',dica:'Primeiro ✏️⬇️, depois ➡️ ➡️ ➡️.',alvo:lin([5,3],[17,3])},
    {i:'🔠',t:'Letra L',d:'Desenhe a letra L. Ande para cima sem desenhar, depois desça desenhando.',dica:'⬆️ ⬆️ ⬆️ (sem desenhar), ✏️⬇️, ⬇️ ⬇️ ⬇️, ➡️ ➡️.',alvo:lin([5,15],[5,3],[13,3])},
@@ -347,9 +381,10 @@ const NIVEIS={
    {i:'🔠',t:'Letra U',d:'Desenhe a letra U. Suba sem desenhar, desça desenhando, vá para o lado e suba de novo.',dica:'⬆️ ⬆️ ⬆️ (sem desenhar), ✏️⬇️, ⬇️ ⬇️ ⬇️, ➡️ ➡️, ⬆️ ⬆️ ⬆️.',alvo:lin([5,15],[5,3],[13,3],[13,15])},
    {i:'🪜',t:'Escada simples',d:'Desenhe uma escada de dois degraus: um passo para o lado e um para cima, duas vezes.',dica:'✏️⬇️, ➡️ ⬆️ ➡️ ⬆️.',alvo:lin([5,3],[9,3],[9,7],[13,7],[13,11])},
    {i:'😢',t:'Duas emoções',d:'Mostre um rosto triste 😢 e depois um rosto feliz 😀.',dica:'Use dois blocos 🙂: primeiro 😢, depois 😀.',ok:()=>vistos.has('TRISTE')&&vistos.has('FELIZ')},
+   {i:'🔊',t:'Sorriso com bip',d:'Faça o Dummy sorrir e dar um bip. Use só 2 blocos: primeiro 🙂 feliz, depois 🔊 bip.',dica:'Bloco 1: 🙂 😀 feliz. Bloco 2: 🔊 bip.',maxBlocos:2,ok:()=>{const a=ordem.indexOf('rosto FELIZ'),b=ordem.findIndex(c=>c.startsWith('som'));return a>=0&&b>a}},
    {i:'⬆️',t:'Empurrar para cima',d:'Empurre a tampinha para cima, até o alvo laranja. Vá para baixo dela e empurre!',tool:'empurrador',tampa:[[13,7]],alvoT:[13,15],dica:'➡️ ➡️, depois ✏️⬇️ e ⬆️ ⬆️.'},
    {i:'⬅️',t:'Empurrar para a esquerda',d:'Empurre a tampinha para a esquerda. Primeiro vá para o lado direito dela, sem encostar!',tool:'empurrador',tampa:[[21,7]],alvoT:[9,7],dica:'➡️ ×5, ⬆️, ✏️⬇️ e ⬅️ ⬅️ ⬅️.'}]},
- 2:{nome:'2º ano',desc:'Diagonais, repetir e círculo',blocos:[...SETAS4,...DIAG,'l_descer','l_subir','l_circulo','l_rosto','l_repetir'],missoes:[
+ 2:{nome:'2º ano',desc:'Diagonais, repetir e círculo',blocos:[...SETAS4,...DIAG,'l_descer','l_subir','l_circulo','l_rosto','l_som','l_repetir'],missoes:[
    {i:'▭',t:'Retângulo',d:'Desenhe um retângulo: 4 casas de um lado e 2 do outro. Pode deitar ou em pé, e girar para qualquer lado.',dica:'Use 🔁 para não repetir tanto.',guia:lin([5,3],[21,3],[21,11],[5,11],[5,3]),forma:{tipo:'retangulo',menor:8,maior:16}},
    {i:'📐',t:'Triângulo',d:'Desenhe um triângulo: 3 lados e 3 cantos, sem levantar a ponta. Pode ser de qualquer jeito e girar para os dois lados, o tracejado é só uma ideia.',dica:'➡️ ➡️ ➡️, depois ↖️ ↖️ ↖️ e ⬇️ ⬇️ ⬇️. Cada lado com pelo menos 2 casas.',guia:lin([5,3],[17,3],[5,15],[5,3]),forma:{tipo:'triangulo'}},
    {i:'🪜',t:'Escada',d:'Desenhe uma escada com três degraus. Use o bloco de repetir!',dica:'🔁 3 × ( ➡️ ⬆️ ).',alvo:lin([5,3],[9,3],[9,7],[13,7],[13,11],[17,11],[17,15])},
@@ -359,7 +394,7 @@ const NIVEIS={
    {i:'💎',t:'Losango',d:'Desenhe um losango, um quadrado "em pé" apoiado numa ponta.',dica:'➡️ sem desenhar, ✏️⬇️, depois ↗️ ↖️ ↙️ ↘️.',alvo:lin([9,3],[13,7],[9,11],[5,7],[9,3])},
    {i:'🏠',t:'Casinha',d:'Desenhe uma casinha: paredes de quadrado e um telhado de triângulo.',dica:'✏️⬇️ ➡️ ➡️ ⬆️ ⬆️ ↖️ ↙️ ⬇️ ⬇️.',alvo:lin([5,3],[13,3],[13,11],[9,15],[5,11],[5,3])},
    {i:'⚡',t:'Letra Z',d:'Desenhe a letra Z: um traço em cima, uma diagonal e um traço embaixo.',dica:'⬆️ ⬆️ sem desenhar, ✏️⬇️, ➡️ ➡️, ↙️ ↙️, ➡️ ➡️.',alvo:lin([5,11],[13,11],[5,3],[13,3])}]},
- 3:{nome:'3º ano',desc:'Andar várias casas e contar repetições',blocos:['l_andar','l_descer','l_subir','l_circulo','l_rosto','l_repetir_n'],missoes:[
+ 3:{nome:'3º ano',desc:'Andar várias casas e contar repetições',blocos:['l_andar','l_descer','l_subir','l_circulo','l_rosto','l_som','l_repetir_n'],missoes:[
    {i:'⬜',t:'Quadrado em 4 blocos',d:'Desenhe um quadrado de 3 casas usando só 4 blocos de andar.',dica:'🚶 ➡️ 3, 🚶 ⬆️ 3, 🚶 ⬅️ 3, 🚶 ⬇️ 3 (com a ponta para baixo).',guia:lin([5,3],[17,3],[17,15],[5,15],[5,3]),forma:{tipo:'quadrado',lado:12},maxBlocos:6},
    {i:'⚡',t:'Zigue-zague',d:'Desenhe um zigue-zague de 4 pontas: sobe na diagonal e desce, 2 vezes.',dica:'🔁 repetir 2 vezes ( 🚶 ↗️ 1, 🚶 ↘️ 1 ).',alvo:lin([5,3],[9,7],[13,3],[17,7],[21,3])},
    {i:'🔲',t:'Quadrado no meio',d:'Desenhe um quadrado de 2 casas começando no meio da folha, no ponto (9, 7).',dica:'Ande sem desenhar até o ponto, depois ✏️⬇️ e 4 lados de 2 casas.',alvo:lin([9,7],[17,7],[17,15],[9,15],[9,7])},
@@ -368,7 +403,7 @@ const NIVEIS={
    {i:'▭',t:'Retângulo em 4 blocos',d:'Desenhe um retângulo de 3 casas por 2 usando só 4 blocos de andar (e a ponta).',dica:'✏️⬇️, 🚶 ➡️ 3, 🚶 ⬆️ 2, 🚶 ⬅️ 3, 🚶 ⬇️ 2.',alvo:lin([5,3],[17,3],[17,11],[5,11],[5,3]),maxBlocos:6},
    {i:'🪜',t:'Escada com repetir',d:'Desenhe uma escada de 4 degraus com apenas 4 blocos.',dica:'✏️⬇️ e 🔁 4 vezes ( 🚶 ➡️ 1, 🚶 ⬆️ 1 ).',alvo:lin([5,3],[9,3],[9,7],[13,7],[13,11],[17,11],[17,15],[21,15],[21,19]),maxBlocos:5},
    {i:'➖',t:'Linha pontilhada',d:'Desenhe uma linha pontilhada: 3 tracinhos com espaço entre eles.',dica:'🔁 2 vezes ( ✏️⬇️, 🚶 ➡️ 1, ✏️⬆️, 🚶 ➡️ 1 ) e depois mais um tracinho: ✏️⬇️, 🚶 ➡️ 1.',alvo:lin([5,3],[9,3]).concat(lin([13,3],[17,3]),lin([21,3],[25,3])),maxBlocos:8}]},
- 4:{nome:'4º e 5º ano',desc:'Coordenadas, quadrados e repetições',blocos:['l_ir','l_andar','l_quadrado','l_repetir_n','l_descer','l_subir','l_circulo','l_rosto'],missoes:[
+ 4:{nome:'4º e 5º ano',desc:'Coordenadas, quadrados e repetições',blocos:['l_ir','l_andar','l_quadrado','l_repetir_n','l_descer','l_subir','l_circulo','l_rosto','l_som'],missoes:[
    {i:'📍',t:'Borda da folha',d:'Desenhe um retângulo pelos 4 cantos da área quadriculada: (5, 3), (25, 3), (25, 19) e (5, 19).',dica:'✏️⬇️ e depois 📍 com cada ponto. Não esqueça de voltar ao (5, 3).',alvo:lin([5,3],[25,3],[25,19],[5,19],[5,3])},
    {i:'🔺',t:'Triângulo por pontos',d:'Desenhe o triângulo de vértices (5, 3), (17, 3) e (11, 15).',dica:'✏️⬇️ e 📍 (17, 3), 📍 (11, 15), 📍 (5, 3).',alvo:lin([5,3],[17,3],[11,15],[5,3])},
    {i:'⬜',t:'Quadrado de lado 3',d:'Use o bloco do quadrado para desenhar um quadrado de lado 3 casas.',dica:'⬜ quadrado de lado 3 casas (ele desce a ponta sozinho).',guia:lin([5,3],[17,3],[17,15],[5,15],[5,3]),forma:{tipo:'quadrado',lado:12}},
@@ -398,6 +433,7 @@ function escolherMissao(i){missao=i;const m=MISSOES[i];LAB=m.lab?montarLab(m.lab
 function limparMesa(){chegouMeta=false;tracos=[];S.x=REPOUSO[0];S.y=REPOUSO[1];S.baixa=false;const m=MISSOES[missao];tampas=m&&m.tampa?m.tampa.map(p=>({x:p[0],y:p[1]})):[];render()}
 function falar(t){try{if(!$('#voz').checked||!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[\u{1F000}-\u{1FFFF}☀-➿️⚠]/gu,''));u.lang='pt-BR';u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
 function atualizarFerr(){$('#ferr').textContent=S.tool==='caneta'?'Ponta: ✏️ caneta':'Ponta: 🧹 empurrador'}
+$('#btnFesta').onclick=()=>{ctxAudio();celebrar()};
 $('#ferr').onclick=()=>{S.tool=S.tool==='caneta'?'empurrador':'caneta';atualizarFerr()};
 
 // ===== Executar =====
@@ -407,20 +443,23 @@ async function executar(){
   if(atual&&$('#btnExec').disabled)return;
   const {cmds,aviso}=compilar();mostrarComandos();
   const id=++atual;S.parar=false;$('#btnExec').disabled=true;$('#res').className='res';$('#res').textContent='Executando...';
-  usouRosto=false;vistos=new Set();chegouMeta=false;let erro='',idx=0;
+  usouRosto=false;vistos=new Set();ordem=[];chegouMeta=false;let erro='',idx=0;ctxAudio();
   const real=usbEscritor?usbMandar(cmds.map(k=>k.c)):null;
-  for(const k of cmds){ws.highlightBlock(k.id);semParedes=idx++===0||k.c.startsWith('repouso');if(k.c.startsWith('rosto')){usouRosto=true;vistos.add(k.c.split(' ')[1])}erro=await execSim(id,k.c);if(erro)break}
+  for(const k of cmds){ws.highlightBlock(k.id);semParedes=idx++===0||k.c.startsWith('repouso');if(k.c.startsWith('rosto')){usouRosto=true;vistos.add(k.c.split(' ')[1])}if(/^(rosto|som) /.test(k.c))ordem.push(k.c.replace(/ (\w+)$/,x=>x.toUpperCase()));erro=await execSim(id,k.c);if(erro)break}
   semParedes=false;
   ws.highlightBlock(null);$('#btnExec').disabled=false;
   if(real)await real;
-  let msg;
+  let msg,ganhou=false;
   if(erro==='parei')msg='Parei.';
   else if(erro==='bateu na parede'){msg='Bateu na parede! 🧱 Volte e escolha outro caminho (🧽 limpa a mesa).';if(missao>=0&&MISSOES[missao].dica)msg+=' Dica: '+MISSOES[missao].dica}
   else if(erro)msg='Ops! '+erro+'. Mude os blocos e tente de novo.';
   else{msg=aviso||'Pronto!';
-    if(missao>=0&&avaliar(MISSOES[missao])){msg='Muito bem! 🎉 '+msg;$('#res').className='res ok';feitas.add(chave(missao));try{localStorage.setItem('lite-feitas',JSON.stringify([...feitas]))}catch(e){}desenharMissoes();barraNiveis()}
+    if(missao>=0&&avaliar(MISSOES[missao])){msg='Muito bem! 🎉 '+msg;ganhou=true;$('#res').className='res ok';feitas.add(chave(missao));try{localStorage.setItem('lite-feitas',JSON.stringify([...feitas]))}catch(e){}desenharMissoes();barraNiveis()}
     else if(missao>=0&&!aviso){const m=MISSOES[missao];msg+=' '+(m.lab?'Ainda não chegou na ⭐.':m.alvoT?'A tampinha ainda não chegou no alvo.':m.forma?descreverFigura(m.forma):'Ainda não é a figura.')+' Dica: '+m.dica}}
-  $('#res').textContent=msg;if(erro!=='parei')falar(msg)}
+  $('#res').textContent=msg;
+  if(ganhou){celebrar();setTimeout(()=>falar(msg),1300)}                                          // completou: Dummy feliz, com bips
+  else if(erro&&erro!=='parei'){S.rosto='TRISTE';render();tocar('TRISTE');falar(msg)}
+  else if(erro!=='parei')falar(msg)}
 $('#btnExec').onclick=executar;
 $('#btnParar').onclick=()=>{S.parar=true;atual++;$('#btnExec').disabled=false;ws&&ws.highlightBlock(null);if(usbEscritor)usbEscritor.write('parar\n');$('#res').textContent='Parei.'};
 $('#btnLimpar').onclick=()=>{limparMesa()};
