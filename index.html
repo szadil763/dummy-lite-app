@@ -11,11 +11,11 @@
 <style>
 :root{
   --bg:#EEF2F3; --panel:#FFFFFF; --fg:#14211F; --muted:#506466; --line:#D2DCDD;
-  --accent:#0C7C7E; --accent-ink:#FFFFFF; --warm:#D94A07; --good:#1B8A4B; --bad:#C23B3B; --mesa:#C9A878;
+  --accent:#0C7C7E; --accent-ink:#FFFFFF; --warm:#D94A07; --good:#1B8A4B; --good-ink:#FFFFFF; --bad:#C23B3B; --mesa:#C9A878;
   --font:'Segoe UI',system-ui,-apple-system,Roboto,sans-serif; --mono:ui-monospace,Menlo,Consolas,monospace;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#0D1415; --panel:#152021; --fg:#E3EEEC; --muted:#92A9A9; --line:#2A3C3E; --accent:#3FC9C4; --accent-ink:#04201F; --warm:#FF7A3D; --good:#4CCB84; --bad:#FF7B7B; --mesa:#8C7049; color-scheme:dark}}
+  --bg:#0D1415; --panel:#152021; --fg:#E3EEEC; --muted:#92A9A9; --line:#2A3C3E; --accent:#3FC9C4; --accent-ink:#04201F; --warm:#FF7A3D; --good:#4CCB84; --good-ink:#04180D; --bad:#FF7B7B; --mesa:#8C7049; color-scheme:dark}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{height:100%}
@@ -29,7 +29,7 @@ body{background:var(--bg);color:var(--fg);font:16px/1.4 var(--font);margin:0;dis
 .nivel span{font-size:12px;font-weight:600;opacity:.85}
 .nivel.sel{background:var(--accent-ink);color:var(--accent)}
 .nivel.sel span{color:var(--accent)}
-.principal-area{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,34vw,470px);gap:10px;padding:10px max(12px,env(safe-area-inset-right,0px)) 10px max(12px,env(safe-area-inset-left,0px))}
+.principal-area{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(360px,38vw,560px);gap:10px;padding:10px max(12px,env(safe-area-inset-right,0px)) 10px max(12px,env(safe-area-inset-left,0px))}
 .esq,.dir{min-height:0;min-width:0}
 .esq{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .esq .cab{display:flex;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);font-weight:700;font-size:14px;color:var(--muted)}
@@ -40,15 +40,47 @@ body{background:var(--bg);color:var(--fg);font:16px/1.4 var(--font);margin:0;dis
 .palco{padding:0;overflow:hidden}
 .palco .barra{display:flex;gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--line)}
 .palco .barra .esp{flex:1}
-.palco .area{background:var(--mesa);display:flex;justify-content:center}
-#mesa{display:block;width:100%;height:min(46vh,560px);object-fit:contain;touch-action:none}
+.palco .area{background:var(--mesa);display:flex;justify-content:center;position:relative}
+#mesa{display:block;width:100%;height:min(56vh,640px);object-fit:contain;touch-action:none}
+/* resultado grande em cima do palco */
+#res{position:absolute;left:10px;right:10px;bottom:10px;margin:0;padding:10px 14px;border-radius:14px;background:rgba(20,33,31,.92);color:#fff;font-size:18px;font-weight:600;line-height:1.3;box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer;text-align:center}
+#res:empty{display:none}
+#res.ok{background:var(--good);color:var(--good-ink);font-size:22px;font-weight:800}
+/* faixa da missão: o que fazer, grande, no topo */
+.faixa{position:relative;display:flex;gap:12px;align-items:center;background:var(--panel);border-bottom:1px solid var(--line);padding:8px max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px));flex-wrap:wrap}
+.f-ic{font-size:44px;line-height:1;flex:none}
+.f-txt{flex:1 1 320px;min-width:0}
+.f-tit{font-size:13px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.04em}
+.f-nome{font-size:20px;font-weight:800;line-height:1.2}
+.f-desc{margin:2px 0 0;font-size:19px;line-height:1.35}
+.f-dica{margin:6px 0 0;padding:6px 10px;border-radius:10px;background:color-mix(in srgb,var(--warm) 14%,var(--panel));border:1px solid var(--warm);font-size:16px}
+.f-bot{display:flex;gap:6px;flex-wrap:wrap}
+.painel-missoes{position:absolute;z-index:20;left:12px;right:12px;top:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.painel-missoes .missoes{max-height:55vh}
+/* controles do palco */
+.palco .barra{justify-content:center;gap:10px;padding:8px}
+.btn.grande{font-size:32px;min-width:104px;min-height:62px;border-radius:16px;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.btn.medio{font-size:24px;min-width:56px;min-height:50px;border-radius:12px}
+.opcoes{justify-content:center;gap:8px;padding:8px 10px 10px}
+.tog{font:inherit;border:2px solid var(--line);background:var(--panel);color:var(--muted);border-radius:12px;min-width:68px;min-height:52px;padding:4px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font-size:22px;line-height:1.1}
+.tog small{font-size:12px;font-weight:700}
+.tog[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--panel));color:var(--fg)}
+.sec{background:transparent;border-style:dashed}
+.sec>summary{cursor:pointer;font-weight:700;color:var(--muted)}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--fg);max-width:min(680px,94vw);max-height:88vh;padding:18px 20px;overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog h2{margin:0 0 6px;font-size:20px}
+dialog h4{margin:12px 0 2px;font-size:15px;color:var(--accent)}
+dialog p,dialog li{margin:2px 0;font-size:16px;line-height:1.45}
+dialog ol{margin:4px 0;padding-left:22px}
+.fecha{float:right}
 h3{margin:0;font-size:15px}
 .btn{font:inherit;font-size:20px;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:8px;padding:4px 12px;cursor:pointer;min-height:40px;line-height:1}
 .btn.verde{background:var(--good);color:#fff;border-color:var(--good)}
 .btn.principal{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-size:16px;font-weight:700;padding:8px 14px}
 .btn.pequeno{font-size:14px;padding:6px 10px;min-height:36px}
 .btn:disabled{opacity:.5;cursor:default}
-.missoes{display:flex;flex-wrap:wrap;gap:6px;max-height:200px;overflow-y:auto}
+.missoes{display:flex;flex-wrap:wrap;gap:6px;overflow-y:auto}
 .missao{flex:0 0 auto;border:2px solid var(--line);background:var(--panel);color:var(--fg);border-radius:10px;padding:4px 10px;cursor:pointer;font:inherit;font-size:13px;display:flex;gap:6px;align-items:center;white-space:nowrap}
 .missao .ic{font-size:18px}
 .missao b{font-weight:700}
@@ -63,13 +95,13 @@ pre{margin:0;padding:8px 10px;background:var(--bg);border:1px solid var(--line);
 details summary{cursor:pointer;color:var(--muted);font-size:14px}
 .linha{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .opcoes{padding:6px 10px 8px}
-@media(max-width:620px){.niveis{flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto}.nivel{flex:0 0 auto}}
+@media(max-width:620px){.niveis{flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto}.nivel{flex:0 0 auto}.f-ic{font-size:34px}.f-desc{font-size:17px}.f-nome{font-size:18px}}
 @media(max-width:860px){
   html,body{height:auto}body{overflow:auto}
   .principal-area{flex:none}
   .principal-area{grid-template-columns:1fr;display:flex;flex-direction:column}
   .dir{order:1;overflow:visible;flex:none}.esq{order:2;height:68vh;flex:none}
-  #mesa{height:38vh}
+  #mesa{height:46vh}
 }
 </style>
 <script src="vendor/blockly/blockly.min.js"></script>
@@ -89,6 +121,22 @@ if(typeof Blockly==='undefined'){
   <nav class="niveis" id="niveis" aria-label="Níveis"></nav>
   <button class="btn pequeno" id="btnInstalar" hidden>📲 Instalar o app</button>
 </header>
+<section class="faixa" id="faixa" aria-live="polite">
+  <div class="f-ic" id="mIcone">🎯</div>
+  <div class="f-txt">
+    <div class="f-tit" id="mTit"></div>
+    <div class="f-nome" id="mNome"></div>
+    <p class="f-desc" id="mTexto"></p>
+    <p class="f-dica" id="mDicaBox" hidden></p>
+  </div>
+  <div class="f-bot">
+    <button class="btn pequeno" id="btnDica" title="Mostrar uma dica">💡 Dica</button>
+    <button class="btn pequeno" id="btnMissoes" title="Escolher outra missão" aria-expanded="false">📋 Missões</button>
+    <button class="btn pequeno" id="btnPlano" title="Plano de aula desta missão (para o professor)">👩‍🏫 Plano</button>
+    <button class="btn pequeno" id="btnAjuda" title="Como jogar">❓</button>
+  </div>
+  <div class="painel-missoes" id="painelMissoes" hidden><div class="missoes" id="missoes"></div></div>
+</section>
 <main class="principal-area">
   <section class="esq" aria-label="Blocos">
     <div class="cab"><span>🧩 Blocos</span><span class="esp"></span>
@@ -97,28 +145,25 @@ if(typeof Blockly==='undefined'){
   </section>
   <aside class="dir">
     <div class="cartao palco">
+      <div class="area"><canvas id="mesa" width="600" height="660" aria-label="Mesa vista de cima, com o braço, a folha quadriculada e o rosto do Dummy"></canvas>
+        <p id="res" aria-live="polite" title="Toque para fechar"></p></div>
       <div class="barra">
-        <button class="btn verde" id="btnExec" title="Executar">▶</button>
-        <button class="btn" id="btnParar" title="Parar">⏹</button>
-        <button class="btn pequeno" id="btnFesta" title="Ver o Dummy feliz">🎉 Festa</button>
-        <span class="esp"></span>
-        <button class="btn pequeno" id="btnLimpar" title="Apagar o desenho">🧽 Limpar</button>
+        <button class="btn medio" id="btnLimpar" title="Apagar o desenho">🧽</button>
+        <button class="btn medio" id="btnParar" title="Parar">⏹</button>
+        <button class="btn verde grande" id="btnExec" title="Executar">▶</button>
+        <button class="btn medio" id="btnFesta" title="Ver o Dummy feliz">🎉</button>
       </div>
-      <div class="area"><canvas id="mesa" width="600" height="660" aria-label="Mesa vista de cima, com o braço, a folha quadriculada e o rosto do Dummy"></canvas></div>
       <div class="linha opcoes">
-        <button class="btn pequeno" id="ferr" title="Troca a ponta do braço">Ponta: ✏️ caneta</button>
-        <label class="dica"><input type="checkbox" id="rapido"> rápido</label>
-        <label class="dica"><input type="checkbox" id="voz" checked> voz</label>
-        <label class="dica"><input type="checkbox" id="som" checked> 🔊 som</label>
+        <button class="tog" id="ferr" title="Troca a ponta do braço">✏️<small>Caneta</small></button>
+        <button class="tog" data-alvo="som" aria-pressed="true" title="Ligar ou desligar os bips">🔊<small>Som</small></button>
+        <button class="tog" data-alvo="voz" aria-pressed="true" title="Ligar ou desligar a voz que lê a missão">🗣️<small>Voz</small></button>
+        <button class="tog" data-alvo="rapido" aria-pressed="false" title="Braço mais rápido">⚡<small>Rápido</small></button>
+        <input type="checkbox" id="rapido" hidden><input type="checkbox" id="voz" checked hidden><input type="checkbox" id="som" checked hidden>
       </div>
     </div>
-    <div class="cartao">
-      <h3>🎯 Missão</h3>
-      <div class="missoes" id="missoes"></div>
-      <p class="res" id="res" aria-live="polite"></p>
-    </div>
-    <div class="cartao">
-      <div class="linha" id="enviar">
+    <details class="cartao sec" id="cartaoEnviar">
+      <summary>📤 Enviar ao Dummy de verdade (sala de aula)</summary>
+      <div class="linha" id="enviar" style="margin-top:8px">
         <label class="dica">Grupo <select id="grupo" class="btn pequeno"></select></label>
         <button class="btn principal" id="btnEnviar" title="Enviar o programa do grupo para o Dummy Lite">📤 Enviar ao Dummy</button>
       </div>
@@ -135,8 +180,21 @@ if(typeof Blockly==='undefined'){
         <p class="dica" id="filaTexto">Fila: (só aparece com a página aberta pelo braço)</p>
         <p class="dica" id="estadoReal">USB: Chrome ou Edge no computador. Wi-Fi: entre na rede "DummyLite" e abra http://192.168.4.1. Em sala: cada grupo envia UM programa; troque a folha e aperte INICIAR (botão do braço ou aqui) para cada grupo.</p>
       </details>
-    </div>
+    </details>
   </aside>
+<dialog id="dlgAjuda">
+  <button class="btn pequeno fecha" onclick="this.closest('dialog').close()">✖ Fechar</button>
+  <h2>❓ Como jogar</h2>
+  <p>Um <b>programa</b> é uma receita: passos <b>na ordem certa</b>. O Dummy só faz o que os blocos mandam.</p>
+  <ol>
+    <li>Leia a <b>missão</b> no alto da tela (o 💡 mostra uma dica).</li>
+    <li>Pegue blocos na lista da esquerda e <b>encaixe embaixo</b> do bloco “quando ▶”.</li>
+    <li>Aperte o <b>▶ verde</b> e veja o Dummy obedecer.</li>
+    <li>Não deu certo? Tudo bem: <b>troque um bloco</b> e tente de novo. Achar o erro e consertar se chama <b>depurar</b>.</li>
+  </ol>
+  <p class="dica">🧽 limpa a mesa · ⏹ para · ⚡ deixa mais rápido · 🔊 bips · 🗣️ voz.</p>
+</dialog>
+<dialog id="dlgPlano"><button class="btn pequeno fecha" onclick="this.closest('dialog').close()">✖ Fechar</button><div id="planoCorpo"></div></dialog>
 </main>
 <script>
 const $=s=>document.querySelector(s);
@@ -164,13 +222,15 @@ function retaPossivel(x0,y0,x1,y1){const n=Math.max(1,Math.floor(Math.hypot(x1-x
 
 // ===== Estado da mesa =====
 const S={x:REPOUSO[0],y:REPOUSO[1],baixa:false,tool:'caneta',rosto:'NEUTRO',parar:false};
-let tracos=[], tampas=[], alvoTampa=null, atual=0;
+let tracos=[], tampas=[], alvoTampa=null, atual=0, tremorAte=0;
 const cv=$('#mesa'),cx=cv.getContext('2d'),PX=20,OX=0,OY=-1;     // 20 px por cm; x de 0 a 30 cm, y de -1 a 32 cm
 const tx=x=>(x-OX)*PX, ty=y=>cv.height-(y-OY)*PX;
 function render(){
   const g=cx;g.clearRect(0,0,cv.width,cv.height);
   g.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--mesa');g.fillRect(0,0,cv.width,cv.height);
-  g.fillStyle='#fff';g.fillRect(tx(0),ty(FOLHA.h),FOLHA.w*PX,FOLHA.h*PX);       // folha A4
+  for(let x=0;x<cv.width;x+=75){g.fillStyle=(x/75)%2?'rgba(0,0,0,.05)':'rgba(255,255,255,.05)';g.fillRect(x,0,75,cv.height);g.fillStyle='rgba(0,0,0,.18)';g.fillRect(x,0,2,cv.height)}   // tábuas da mesa
+  g.save();g.shadowColor='rgba(0,0,0,.4)';g.shadowBlur=16;g.shadowOffsetY=6;
+  g.fillStyle='#fff';g.fillRect(tx(0),ty(FOLHA.h),FOLHA.w*PX,FOLHA.h*PX);g.restore();       // folha A4, com sombra
   g.fillStyle='rgba(12,124,126,.07)';g.fillRect(tx(ZONA.x0),ty(ZONA.y1),(ZONA.x1-ZONA.x0)*PX,(ZONA.y1-ZONA.y0)*PX);
   if(LAB){g.lineCap='round';g.lineJoin='round';
     [['#a8873c',36],['#f6e7b4',30]].forEach(([cor,w])=>{g.strokeStyle=cor;g.lineWidth=w;LAB.segs.forEach(q=>{g.beginPath();g.moveTo(tx(q[0]),ty(q[1]));g.lineTo(tx(q[2]),ty(q[3]));g.stroke()})});
@@ -185,12 +245,20 @@ function render(){
   if(alvoTraco){g.strokeStyle='rgba(217,74,7,.55)';g.lineWidth=5;g.setLineDash([8,7]);alvoTraco.forEach(s=>{g.beginPath();g.moveTo(tx(s[0]),ty(s[1]));g.lineTo(tx(s[2]),ty(s[3]));g.stroke()});g.setLineDash([])}
   g.strokeStyle='#1d3fbf';g.lineWidth=3;g.lineCap='round';tracos.forEach(s=>{g.beginPath();g.moveTo(tx(s[0]),ty(s[1]));g.lineTo(tx(s[2]),ty(s[3]));g.stroke()});
   tampas.forEach(t=>{g.fillStyle='#c0392b';g.strokeStyle='#7b241c';g.lineWidth=2;g.beginPath();g.arc(tx(t.x),ty(t.y),R_TAMPA*PX,0,7);g.fill();g.stroke();g.fillStyle='#e6786b';g.beginPath();g.arc(tx(t.x),ty(t.y),R_TAMPA*PX*.55,0,7);g.fill()});
-  const c=cotovelo(S.x,S.y)||[M.baseX,M.baseY-M.L1];
-  g.lineCap='round';g.strokeStyle='#37474f';g.lineWidth=14;g.beginPath();g.moveTo(tx(M.baseX),ty(M.baseY));g.lineTo(tx(c[0]),ty(c[1]));g.stroke();
-  g.strokeStyle='#546e7a';g.lineWidth=11;g.beginPath();g.moveTo(tx(c[0]),ty(c[1]));g.lineTo(tx(S.x),ty(S.y));g.stroke();
-  g.fillStyle='#263238';g.beginPath();g.arc(tx(M.baseX),ty(M.baseY),18,0,7);g.fill();g.beginPath();g.arc(tx(c[0]),ty(c[1]),9,0,7);g.fill();
-  g.fillStyle=S.baixa?(S.tool==='caneta'?'#1d3fbf':'#e67e22'):'#b0bec5';g.strokeStyle='#263238';g.lineWidth=2;g.beginPath();g.arc(tx(S.x),ty(S.y),S.baixa?7:5,0,7);g.fill();g.stroke();
-  desenharCara(g);
+  desenharCaixa(g);
+  const c=cotovelo(S.x,S.y)||[M.baseX,M.baseY-M.L1],tr=performance.now()<tremorAte?Math.sin(performance.now()/16)*5:0;   // tr: o braço treme ao bater
+  const P=[[tx(M.baseX),ty(M.baseY)],[tx(c[0]),ty(c[1])],[tx(S.x),ty(S.y)]];
+  const elo=(a,b,w,cor,dx,dy)=>{g.lineWidth=w;g.strokeStyle=cor;g.beginPath();g.moveTo(a[0]+(dx||0),a[1]+(dy||0));g.lineTo(b[0]+(dx||0),b[1]+(dy||0));g.stroke()};
+  const bola=(p,r,cor,borda)=>{g.fillStyle=cor;g.strokeStyle=borda||'#263238';g.lineWidth=3;g.beginPath();g.arc(p[0],p[1],r,0,7);g.fill();g.stroke()};
+  g.save();g.translate(tr,0);g.lineCap='round';
+  elo(P[0],P[1],26,'rgba(0,0,0,.25)',5,8);elo(P[1],P[2],22,'rgba(0,0,0,.25)',5,8);           // sombra
+  elo(P[0],P[1],26,'#7a4a00');elo(P[0],P[1],20,'#f5a623');elo(P[0],P[1],5,'rgba(255,255,255,.5)',-4,-3);   // braço (amarelo-ouro)
+  elo(P[1],P[2],22,'#7a4a00');elo(P[1],P[2],16,'#ffd166');elo(P[1],P[2],4,'rgba(255,255,255,.55)',-3,-2);   // antebraço (mais claro)
+  bola(P[0],15,'#455a64');bola(P[1],12,'#607d8b');g.fillStyle='#cfd8dc';[P[0],P[1]].forEach(p=>{g.beginPath();g.arc(p[0],p[1],4,0,7);g.fill()});   // juntas com parafuso
+  const baixa=S.baixa,cor=baixa?(S.tool==='caneta'?'#1d3fbf':'#e67e22'):'#eceff1';          // ponta: a cor da caneta quando desce
+  if(S.tool==='caneta')bola(P[2],baixa?8:6,cor);else bola(P[2],baixa?R_PONTA*PX*.65:R_PONTA*PX*.5,cor);
+  g.restore();
+  desenharFalas(g);
 }
 let alvoTraco=null;
 let LAB=null,chegouMeta=false,semParedes=false,vistos=new Set(),ordem=[];
@@ -238,26 +306,40 @@ const subseq=l=>{let i=0;for(const c of ordem){if(c===l[i])i++;if(i===l.length)r
 function contarTracinhos(){let n=0,len=0,ant=null;for(const g of tracos){if(ant&&Math.hypot(g[0]-ant[2],g[1]-ant[3])>.3){if(len>=2.5)n++;len=0}len+=Math.hypot(g[2]-g[0],g[3]-g[1]);ant=g}if(len>=2.5)n++;return n}
 // ===== Rosto do Dummy (matriz 8x8): fica na mesa, perto da base do braço =====
 let animAte=0,animMs=1,bipAte=0,bipTexto='';
-const CARA={x:6.4,y:26.6,lado:6.6};   // centro e tamanho (cm) da caixa com a matriz de LEDs
+const CARA={x:7.4,y:27.5,lado:6.2};   // centro e tamanho (cm) da matriz de LEDs, na caixa de controle do Dummy
 function desenharRosto(){render()}
-function desenharCara(g){
+const rr=(g,x,y,w,h,r)=>{g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h)};
+function desenharCaixa(g){   // a "cabeça" do Dummy: caixa com o rosto, o alto-falante (buzzer), os botões PARAR/INICIAR e a base do braço
   const agora=performance.now(),vivo=agora<animAte,t=vivo?(agora-(animAte-animMs))/1000:0;
-  const pulo=vivo?-Math.abs(Math.sin(t*9))*.9*PX:0,esc=vivo?1+.05*Math.sin(t*18):1,L=CARA.lado*PX,c=L/8;
-  g.save();g.translate(tx(CARA.x),ty(CARA.y)+pulo);g.scale(esc,esc);
-  g.fillStyle='#2b343a';g.strokeStyle='#161c20';g.lineWidth=3;g.beginPath();(g.roundRect?g.roundRect(-L/2-9,-L/2-9,L+18,L+18,12):g.rect(-L/2-9,-L/2-9,L+18,L+18));g.fill();g.stroke();
-  g.fillStyle='#10140f';g.fillRect(-L/2,-L/2,L,L);
+  const pulo=vivo?-Math.abs(Math.sin(t*9))*.9*PX:0,x0=tx(1),y0=ty(31.8)+pulo/2,w=28*PX,h=8.6*PX;
+  g.save();g.shadowColor='rgba(0,0,0,.4)';g.shadowBlur=14;g.shadowOffsetY=7;
+  const gr=g.createLinearGradient(0,y0,0,y0+h);gr.addColorStop(0,'#6b8a96');gr.addColorStop(1,'#34474f');
+  g.fillStyle=gr;rr(g,x0,y0,w,h,18);g.fill();g.restore();
+  g.strokeStyle='#1d2a30';g.lineWidth=3;rr(g,x0,y0,w,h,18);g.stroke();
+  g.fillStyle='#a9bcc4';[[x0+16,y0+16],[x0+w-16,y0+16],[x0+16,y0+h-16],[x0+w-16,y0+h-16]].forEach(([x,y])=>{g.beginPath();g.arc(x,y,4.5,0,7);g.fill()});   // parafusos
+  for(let k=0;k<4;k++){g.fillStyle='#1d2a30';rr(g,tx(19.5),y0+22+k*14,7*PX,6,3);g.fill()}   // grade do alto-falante
+  [[21.5,'#c23b3b','PARAR'],[26,'#1B8A4B','INICIAR']].forEach(([x,cor,nome])=>{const cxp=tx(x),cyp=y0+h-52;
+    g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.arc(cxp+2,cyp+4,21,0,7);g.fill();g.fillStyle=cor;g.strokeStyle='#1d2a30';g.lineWidth=3;g.beginPath();g.arc(cxp,cyp,20,0,7);g.fill();g.stroke();
+    g.fillStyle='rgba(255,255,255,.35)';g.beginPath();g.arc(cxp-6,cyp-7,6,0,7);g.fill();g.font='bold 11px sans-serif';g.fillStyle='#fff';g.textAlign='center';g.fillText(nome,cxp,cyp+36)});
+  g.textAlign='start';
+  g.save();g.translate(tx(CARA.x),ty(CARA.y)+pulo);const L=CARA.lado*PX,c=L/8,esc=vivo?1+.05*Math.sin(t*18):1;g.scale(esc,esc);   // matriz 8x8 do rosto
+  g.fillStyle='#10140f';g.strokeStyle='#161c20';g.lineWidth=4;rr(g,-L/2-9,-L/2-9,L+18,L+18,12);g.fill();g.stroke();
   const R=ROSTOS[S.rosto];
   for(let l=0;l<8;l++)for(let k=0;k<8;k++){const on=(R[l]>>(7-k))&1;g.fillStyle=on?(vivo?'#ffd84d':'#ffb000'):'#2a2f26';
     if(on&&vivo){g.shadowColor='#ffb000';g.shadowBlur=10}else g.shadowBlur=0;
     g.beginPath();g.arc(-L/2+c*(k+.5),-L/2+c*(l+.5),c*.38,0,7);g.fill()}
   g.shadowBlur=0;g.restore();
-  g.font='bold 13px sans-serif';g.fillStyle='#fff';g.textAlign='center';g.fillText('Dummy',tx(CARA.x),ty(CARA.y)+L/2+24);
-  if(vivo){g.font='22px sans-serif';[[-1,-1],[1,-1.1],[1.1,.5]].forEach(([dx,dy],i)=>{if(Math.sin(t*10+i*2)>-.3)g.fillText('✨',tx(CARA.x)+dx*(L/2+22),ty(CARA.y)+dy*(L/2+4))})}
-  if(agora<bipAte&&bipTexto){g.font='bold 17px sans-serif';const w=g.measureText('♪ '+bipTexto).width+18,bx=tx(CARA.x)+L/2+14,by=ty(CARA.y)-L/2-6;
-    g.fillStyle='#fff';g.strokeStyle='#14211F';g.lineWidth=2;g.beginPath();(g.roundRect?g.roundRect(bx,by-14,w,28,12):g.rect(bx,by-14,w,28));g.fill();g.stroke();
+  g.fillStyle='#546e7a';g.strokeStyle='#1d2a30';g.lineWidth=3;g.beginPath();g.arc(tx(M.baseX),ty(M.baseY),26,0,7);g.fill();g.stroke()}   // placa da base, onde gira o ombro
+function desenharFalas(g){   // brilhos e balãozinho do bip, por cima de tudo
+  const agora=performance.now(),vivo=agora<animAte,t=vivo?(agora-(animAte-animMs))/1000:0,L=CARA.lado*PX;
+  g.textAlign='center';
+  if(vivo){g.font='22px sans-serif';g.fillStyle='#000';[[-1,-1],[1,-1.1],[1.1,.5]].forEach(([dx,dy],i)=>{if(Math.sin(t*10+i*2)>-.3)g.fillText('✨',tx(CARA.x)+dx*(L/2+22),ty(CARA.y)+dy*(L/2+4))})}
+  if(agora<bipAte&&bipTexto){g.font='bold 17px sans-serif';const w=g.measureText('♪ '+bipTexto).width+18,bx=tx(CARA.x)+L/2+22,by=ty(CARA.y)+L/2+16;
+    g.fillStyle='#fff';g.strokeStyle='#14211F';g.lineWidth=2;rr(g,bx,by-14,w,28,12);g.fill();g.stroke();
     g.fillStyle='#14211F';g.textAlign='left';g.fillText('♪ '+bipTexto,bx+8,by+6)}
   g.textAlign='start'}
-function animar(ms){animAte=performance.now()+ms;animMs=ms;(function f(){render();if(performance.now()<Math.max(animAte,bipAte))requestAnimationFrame(f)})()}
+const tremer=()=>{tremorAte=performance.now()+650;animar(0)};
+function animar(ms){animAte=performance.now()+ms;animMs=ms;(function f(){render();if(performance.now()<Math.max(animAte,bipAte,tremorAte))requestAnimationFrame(f)})()}
 // ===== Sons (bips): as mesmas notas de sons.h no firmware. Cada nota = [Hz, ms] =====
 let AC=null;
 const ctxAudio=()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}};
@@ -450,6 +532,84 @@ const NIVEIS={
    {i:'🟦',t:'Área do quadrado 4',d:'Desenhe um quadrado que cubra 4 quadradinhos (área = 4). Quanto mede o lado? Lado × lado = 4!',dica:'2 × 2 = 4: um quadrado de lado 2 casas. Use ⬜.',oculto:true,forma:{tipo:'quadrado',lado:8}},
    {i:'📐',t:'Triângulo 3-4-5',d:'Desenhe um triângulo com lados de 3, 4 e 5 casas. Ele tem um ângulo reto (de 90°)!',dica:'Comece em (5, 3): ✏️⬇️ e 📍 (17, 3) [3 casas], 📍 (5, 19) [o lado de 5], 📍 (5, 3) [4 casas].',oculto:true,forma:{tipo:'lados',valor:[12,16,20]}},
    {i:'🧭',t:'Labirinto grande',d:'Um labirinto com muitas curvas! Chegue na ⭐ com no máximo 7 blocos, usando só o bloco 📍.',dica:'📍 (5, 15), (13, 15), (13, 7), (21, 7), (21, 19), (25, 19).',maxBlocos:7,lab:{estradas:[[[0,0],[0,3],[2,3],[2,1],[4,1],[4,4],[5,4]],[[0,1],[1,1]],[[2,3],[2,4]],[[4,2],[5,2]]],meta:[5,4]}}]}};
+// ===== Planos de aula: um por missão (para o professor). [conceito, antes (sem tela, ~3 min), perguntas durante, fechamento] =====
+// Também saem impressos em docs/planos-de-aula.md (rode: python3 gerar_planos.py).
+const PLANO_NIVEL={
+  1:{tempo:'Aula 0 (10 min, antes de abrir o app)',abertura:'Brincadeira do robô: uma criança é o "robô" e só obedece ordens simples da turma ("1 passo à frente", "vire à direita"). Mostre que robô não adivinha: só faz o que foi mandado, na ordem. Depois diga: "no app a gente dá as ordens com blocos". Vocabulário: ordem, sequência, erro, consertar.'},
+  2:{tempo:'Retomada (5 min)',abertura:'Peça a uma criança para dar 4 passos de lado, um por vez, e depois diga só "4 passos de lado". Quando uma ordem se repete, dá para escrever mais curto: é o bloco de repetir. Vocabulário: repetir, padrão, figura.'},
+  3:{tempo:'Retomada (5 min)',abertura:'Em vez de "1 passo, 1 passo, 1 passo", dizer "3 passos". Cada bloco agora anda várias casas. Pergunte: quem usa menos blocos para o mesmo desenho? Vocabulário: medida, quantidade, repetir N vezes.'},
+  4:{tempo:'Retomada (5 min)',abertura:'Mostre no quadro um plano com colunas e linhas (como a batalha naval) e peça: "onde está o ponto (3, 2)?". Cada ponto tem um endereço (x, y). Vocabulário: coordenada, ponto, vértice.'},
+  5:{tempo:'Retomada (5 min)',abertura:'Dobre uma folha ao meio e mostre que os dois lados se encaixam: simetria. Pergunte: como contar a volta de uma figura? E quantos quadradinhos ela cobre? Vocabulário: perímetro, área, simetria, ponto médio.'}
+};
+const PLANOS={
+'1-0':['Programa é uma lista de ordens; cada bloco é uma ação.','Uma criança é o "robô" e só faz o que a turma mandar: "sorria", "pisque".','O que o Dummy fez ao apertar ▶? Qual bloco mandou isso?','O computador só faz o que está nos blocos, nem mais nem menos.'],
+'1-1':['Sequência e contagem: cada bloco anda uma casa.','No chão quadriculado, uma criança anda 3 casas seguindo "frente, frente, frente".','Quantos blocos você usou? Quantas casas tem a linha?','Número de blocos = número de casas.'],
+'1-2':['Estado da ponta: com a ponta para cima o braço só passeia, para baixo ele desenha.','No quadro: ande com o giz sem encostar e depois encoste e risque. Qual a diferença?','Quando o Dummy desenha? E quando só passeia?','Ponta para baixo é "ligar o desenho"; ordem dos blocos importa.'],
+'1-3':['Sequência com padrão: 4 lados iguais e 4 cantos.','Uma criança anda o contorno de um quadrado marcado no chão, contando os passos de cada lado.','O que se repete? Quantas vezes você usou o mesmo bloco?','O padrão se repete: no Nível 2 dá para escrever isso mais curto.'],
+'1-4':['Causa e efeito: só empurra com a ponta para baixo, e a direção vem de onde o braço começa.','Com uma tampinha de verdade na mesa: de que lado do dedo ela vai se mover?','De que lado da tampinha o Dummy começou? Por que não empurrou?','Planejar antes de agir: pensar onde começar.'],
+'1-5':['Planejar um caminho e depurar (achar o erro e consertar).','Desenhe um labirinto no quadro: um aluno dita a rota, outro "robô" segue exatamente.','Em que ponto bateu? Qual bloco está errado? Troque só ele.','Errar faz parte: achar e consertar o erro se chama depurar.'],
+'1-6':['Decompor o caminho em trechos retos (dividir o problema).','Peça que contem em voz alta os trechos do caminho: "reto 3, vira, reto 2".','Quantos trechos tem o caminho? Cada trecho vira quantos blocos?','Problema grande = vários pedaços pequenos.'],
+'1-7':['Reconhecer um padrão (vai-e-vem) antes de programar.','Desenhe uma serpente no quadro e pergunte quais movimentos se repetem.','Qual par de movimentos aparece várias vezes?','Padrões pedem o bloco de repetir (veja o Nível 2).'],
+'1-8':['A ordem das instruções muda o resultado.','Peça a duas crianças para executarem a mesma lista em ordens diferentes e compare.','O que acontece se você trocar a ordem dos blocos?','Ordem diferente, desenho diferente.'],
+'1-9':['Padrão que se repete: o par "lado + cima".','Sobem uma escada de verdade contando os degraus; descrevam o movimento em duas palavras.','Qual dupla de blocos se repete? Quantas vezes?','Dois degraus = a mesma dupla duas vezes.'],
+'1-10':['Saída do programa: mostrar informação em sequência.','Jogo da careta: diga "triste" e "feliz" e a turma faz a careta na ordem.','Qual rosto aparece primeiro? Dá para ver os dois ao mesmo tempo?','Um programa mostra uma coisa de cada vez, na ordem.'],
+'1-11':['Combinar duas saídas (rosto e som) com poucos blocos.','Dê duas ordens ao colega: "sorria" e "faça bip". Só duas.','O que acontece se o bip vier antes do sorriso?','Menos blocos com o mesmo resultado é um programa mais esperto.'],
+'1-12':['Direção do empurrão = posição inicial oposta ao destino.','Com a tampinha: para ela ir para cima, onde fica o dedo?','Onde o Dummy precisa começar?','Para empurrar para um lado, fique do lado contrário.'],
+'1-13':['Mesmo conceito com a esquerda: orientação esquerda e direita.','Brincadeira "Mestre mandou" com esquerda e direita.','A esquerda do Dummy é a mesma que a sua olhando a tela?','Esquerda e direita dependem de quem olha; no app, de quem olha a mesa.'],
+'1-14':['Contagem um a um: um bloco por quantidade.','Batam palmas 1, 2, 3; cada palma vira um tracinho no quadro.','Quantos tracinhos? E se fossem 5?','Contar passo a passo prepara o bloco de repetir.'],
+'1-15':['Relacionar uma situação a uma emoção (interpretar o contexto).','Mostre figuras (presente, chuva, susto) e pergunte como cada criança ficaria.','Por que você escolheu esse rosto?','O computador não sente nada: nós programamos a reação dele.'],
+'1-16':['Relacionar uma situação a uma emoção (interpretar o contexto).','Peça às crianças que imitem o rosto de quem perdeu o sorvete.','Que rosto combina com a situação? Existe só uma resposta?','Duas pessoas podem programar reações diferentes para a mesma situação.'],
+'1-17':['Relacionar uma situação a uma emoção (interpretar o contexto).','Bata palmas forte de repente e peça para as crianças fazerem o rosto.','Qual rosto mostra susto? Como você sabe?','Os rostos do Dummy são desenhos de pontinhos de luz (LEDs).'],
+'1-18':['Representar números com símbolos: o número 5 no rosto.','Mostrem 5 com os dedos e depois formem o 5 com palitos ou massinha.','Qual bloco mostra números? Onde se troca o 5 por outro?','Um mesmo bloco serve para vários números: só muda o valor.'],
+'2-0':['Retângulo: lados opostos iguais; padrão 4-2-4-2.','Dobrem uma folha e comparem o tamanho dos lados com os dedos.','Quais lados são iguais? Quantos blocos você usou?','Contar as casas de cada lado resolve o desenho.'],
+'2-1':['Triângulo: 3 lados e 3 cantos, em qualquer posição ou sentido.','Façam um triângulo com 3 palitos e girem: continua triângulo?','Quantos cantos? Se girar a folha ainda é triângulo?','Girar a figura não muda o que ela é.'],
+'2-2':['Repetição (laço): repetir um grupo de blocos várias vezes.','Peça "dê 1 passo e bata palma" repetido 3 vezes e mostre que "repetir 3 vezes" resume.','Quantos blocos ficam dentro do repetir? Quantas vezes ele roda?','Repetir deixa o programa curto e claro.'],
+'2-3':['Figura curva sem cantos; um bloco faz tudo.','Tentem fazer um círculo só com quadradinhos no quadro: o que acontece?','Quantos cantos tem o círculo? Onde ele ficou?','Blocos prontos escondem passos: isso se chama abstração.'],
+'2-4':['Padrão + repetir aplicado ao caminho.','Descubram o padrão do caminho antes de programar: "direita, cima".','Qual dupla se repete? Quantas vezes?','Achar o padrão antes de programar economiza blocos.'],
+'2-5':['Direções diagonais: além de frente e lados, existe o meio-termo.','Mostrem as 8 direções de uma bússola com os braços.','Qual seta anda na diagonal? Quantas casas ela anda?','As diagonais completam as 8 direções.'],
+'2-6':['Losango: um quadrado "em pé" apoiado numa ponta.','Dobrem um papel quadrado e girem 45°: virou losango.','Quantos lados? São todos iguais?','A mesma figura pode estar em posições diferentes.'],
+'2-7':['Decomposição: casinha = quadrado + triângulo.','Peçam para desenhar uma casinha no papel e dizer de quais figuras ela é feita.','Quais figuras formam a casinha? Em que ordem desenhar?','Dividir uma figura grande em figuras conhecidas.'],
+'2-8':['Sequência de 3 traços em direções diferentes.','Escrevam o Z no ar com o dedo e descrevam: "direita, diagonal, direita".','Quantos traços tem o Z? Qual é a diagonal?','Letras também são sequências de movimentos.'],
+'2-9':['Soma como andar uma parte e depois a outra.','Na reta numérica no chão, a criança dá 2 passos e depois 3.','Onde você parou? Quantas casas ao todo?','2 + 3 = andar 2 e depois andar 3.'],
+'2-10':['Calcular primeiro, programar depois.','Resolvam 4 + 3 com os dedos ou tampinhas antes de usar o app.','Qual é o resultado? Qual bloco mostra o número?','O programa mostra a resposta que nós calculamos.'],
+'2-11':['Uma história é uma sequência: ordem importa.','Contem uma história curta em 3 cenas e façam as caras de cada uma.','Qual rosto vem primeiro? E se a ordem mudar?','Algoritmo também é contar uma história na ordem certa.'],
+'2-12':['Combinar saídas (rosto + som) que combinam.','Mostrem uma careta triste com voz triste e uma feliz com voz feliz.','O som combina com o rosto? Em que ordem você colocou?','Combinar saídas deixa o robô mais expressivo.'],
+'2-13':['Estados e mudança de estado: sono e acordado.','Imitem alguém dormindo e acordando feliz.','Quantos rostos? Qual vem antes?','Um robô muda de estado quando o programa manda.'],
+'3-0':['Bloco "andar N casas": o número é a medida (parâmetro).','No chão, andar 3 casas de uma vez em vez de 1+1+1.','Que número você colocou em cada bloco?','Um número diz quanto o bloco anda.'],
+'3-1':['Padrão em zigue-zague com repetir N vezes.','Façam um zigue-zague no ar com o braço contando "sobe, desce".','Qual par de movimentos se repete? Quantas vezes?','Padrão + repetir N vezes.'],
+'3-2':['O ponto de partida muda onde a figura aparece.','Desenhem o mesmo quadrado em lugares diferentes da folha quadriculada.','Onde o Dummy precisa começar? O desenho muda de tamanho?','Partida diferente, mesmo desenho em outro lugar.'],
+'3-3':['Distância como número: um bloco só empurra por 4 casas.','Medir 4 casas na mesa com uma régua e empurrar a tampinha.','Quantas casas a tampinha precisa andar?','Medida certa no bloco certo.'],
+'3-4':['Eficiência: cada bloco anda várias casas.','Contem os trechos retos do labirinto: cada trecho é um bloco.','Quantos trechos tem? Quantos blocos sobraram?','Menos blocos para o mesmo caminho.'],
+'3-5':['Medidas 3 e 2: contar casas e economizar blocos.','Desenhem no papel quadriculado um retângulo de 3 por 2.','Quantas casas em cada lado? Quantos blocos você precisa?','Retângulo = dois pares de lados iguais.'],
+'3-6':['Repetir N vezes um grupo de dois blocos.','Subam degraus contando: "4 vezes lado + cima".','Quantos blocos ficaram dentro do repetir? Quantas vezes?','Repetir N vezes resume padrões longos.'],
+'3-7':['Alternar ponta para cima e para baixo em padrão (pontilhada).','Façam pontinhos no caderno alternando "risca" e "pula".','Qual par de ações se repete?','Padrão de ligar e desligar o desenho.'],
+'3-8':['Fração: metade, dividir em duas partes iguais.','Dobrem papel quadrado ao meio e comparem as duas partes.','A linha ficou no meio? As partes ficaram iguais?','Metade = duas partes iguais.'],
+'3-9':['Multiplicação como soma repetida: 3 × 2.','Arrumem 3 fileiras de 2 tampinhas e contem.','Quantas vezes repete? Quantas casas cada vez?','3 × 2 = repetir 3 vezes o número 2.'],
+'3-10':['Calcular primeiro e mostrar o resultado.','Resolvam 3 × 2 com tampinhas antes do app.','Qual é a resposta? Qual bloco mostra o número?','Multiplicação é soma repetida.'],
+'3-11':['Sequência decrescente: contar de trás para frente.','Contagem regressiva em voz alta, como num foguete.','Qual número vem depois do 3? E do 2?','Ordem inversa também é uma sequência.'],
+'3-12':['Repetir dentro de poucos blocos: 3 × 1 bip.','Batam palmas 3 vezes dizendo "repetir 3".','Quantos blocos dentro do repetir? Quantas vezes roda?','Repetir é o jeito curto de pedir várias vezes a mesma coisa.'],
+'4-0':['Coordenadas (x, y) como o endereço de um ponto.','Batalha naval no quadro: "qual é o endereço da casa?" (coluna, linha).','Qual é o x e qual é o y? O que cada número diz?','Cada ponto tem um endereço (x, y).'],
+'4-1':['Vértices: unir pontos forma uma figura.','Marquem 3 pontos no papel quadriculado e liguem.','Quais são os vértices? Fecha a figura?','Triângulo = 3 pontos ligados.'],
+'4-2':['Bloco composto reutilizável: o quadrado pronto.','Comparem desenhar um quadrado com 4+4 blocos e com 1 só.','O que o bloco do quadrado faz por dentro?','Abstração: esconder passos atrás de um nome.'],
+'4-3':['Reaproveitar a mesma ideia em dois lugares.','Carimbem a mesma figura em dois pontos do papel.','O que muda de um quadrado para o outro?','Mesmo bloco, lugares diferentes (só muda o endereço).'],
+'4-4':['Coordenadas no plano com poucos pontos.','Marquem os cantos do caminho no papel quadriculado.','Quais são os pontos das curvas? Quantos blocos de ponto?','Um ponto por curva do caminho.'],
+'4-5':['Pontos simétricos formam o losango.','Marquem os 4 pontos e liguem: que figura apareceu?','Os pontos têm algo em comum?','Losango = 4 pontos em posições opostas.'],
+'4-6':['Figura com dois pares de lados iguais (pipa).','Soltem a imaginação: desenhem uma pipa e digam quais lados são iguais.','Quais lados são iguais? Por quê?','A pipa é simétrica por uma linha no meio.'],
+'4-7':['Escala: dobrar o lado muda o tamanho da figura.','Desenhem quadrados de lado 1, 2 e 3 no caderno quadriculado e comparem.','Quanto mudou o lado? E o tamanho?','Figuras parecidas em tamanhos diferentes.'],
+'5-0':['Perímetro: a soma dos lados é a volta da figura.','Contornem um retângulo com barbante e meçam o barbante.','Quanto mede a volta? Quais pares de lados somam 12?','Perímetro = soma de todos os lados.'],
+'5-1':['Área: contar os quadradinhos que a figura cobre.','Cubram um retângulo com quadradinhos de papel e contem.','Quantos quadradinhos? Dá para contar mais rápido?','Área do retângulo = comprimento × altura.'],
+'5-2':['Simetria: o lado direito é o espelho do esquerdo.','Dobrem uma folha e vejam as duas metades se encaixarem.','Onde fica o espelho? Cada ponto do lado esquerdo tem um par?','Simetria: mesma figura, lado oposto.'],
+'5-3':['Ponto do meio: metade da distância.','Marquem o meio de uma fita de papel dobrando ao meio.','Qual é o x do meio entre 5 e 25? Como você calculou?','Ponto do meio = (x1 + x2) ÷ 2.'],
+'5-4':['Dobro = multiplicar por 2.','Mostrem 4 tampinhas e coloquem o dobro ao lado.','Qual é o dobro de 4? Qual outro jeito de calcular?','Dobro = o número somado com ele mesmo.'],
+'5-5':['Quadrado: área = lado × lado.','Cubram um quadrado de lado 2 com quadradinhos e contem.','Qual número multiplicado por ele mesmo dá 4?','Área do quadrado = lado × lado.'],
+'5-6':['Triângulo 3-4-5 tem um ângulo reto (90°).','Usem barbante com 12 nós igualmente espaçados para formar o triângulo 3-4-5 e vejam o canto reto.','Qual lado é o maior? O canto de 90° fica entre quais lados?','3, 4 e 5 formam um triângulo retângulo (Pitágoras).'],
+'5-7':['Planejar um caminho com limite de blocos.','Desenhem o caminho no papel e contem os trechos retos.','Quantos pontos o caminho precisa? Dá para fazer com menos?','Planejar antes de programar economiza blocos.']
+};
+function planoHtml(k,i){const m=NIVEIS[k].missoes[i],p=PLANOS[k+'-'+i],n=PLANO_NIVEL[k],e=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  return `<h2>👩‍🏫 ${e(NIVEIS[k].nome)} · Missão ${i+1}: ${e(m.t)}</h2><p><b>${e(m.i)} ${e(m.d)}</b></p>`+
+   (p?`<h4>🎯 O que a criança aprende</h4><p>${e(p[0])}</p><h4>✋ Antes de abrir o app (sem tela, uns 3 min)</h4><p>${e(p[1])}</p><h4>💬 Perguntas enquanto a criança programa</h4><p>${e(p[2])}</p><h4>🏁 Para fechar</h4><p>${e(p[3])}</p>`:'')+
+   `<h4>💡 Dica da missão</h4><p>${e(m.dica)}</p><h4>📚 Abertura do ${e(NIVEIS[k].nome)}: ${e(n.tempo)}</h4><p>${e(n.abertura)}</p>`+
+   `<p class="dica">Dica de mediação: deixe a criança errar e consertar sozinha antes de ajudar; pergunte "o que você pensou?" em vez de dar a resposta.</p>`}
 let nivel=1,MISSOES=NIVEIS[1].missoes;
 let missao=-1,usouRosto=false,feitas=new Set(JSON.parse((()=>{try{return localStorage.getItem('lite-feitas')||'[]'}catch(e){return '[]'}})()));
 const chave=i=>nivel+'-'+i;   // missão feita = 'nível-índice'
@@ -464,14 +624,26 @@ function avaliar(m){
   if(m.alvoT)return Math.hypot(tampas[0].x-m.alvoT[0],tampas[0].y-m.alvoT[1])<2;
   return false}
 function desenharMissoes(){$('#missoes').innerHTML='';MISSOES.forEach((m,i)=>{const b=document.createElement('button');b.className='missao'+(i===missao?' sel':'')+(feitas.has(chave(i))?' feita':'');
-  b.title=m.d;b.innerHTML=`<span class="ic">${feitas.has(chave(i))?'✅':m.i}</span><b>${m.t}</b>`;b.onclick=()=>escolherMissao(i);$('#missoes').appendChild(b)})}
-function escolherMissao(i){missao=i;const m=MISSOES[i];LAB=m.lab?montarLab(m.lab):null;limparMesa();usouRosto=false;S.tool=m.tool||'caneta';atualizarFerr();
+  b.title=m.d;b.innerHTML=`<span class="ic">${feitas.has(chave(i))?'✅':m.i}</span><b>${m.t}</b>`;b.onclick=()=>{$('#painelMissoes').hidden=true;$('#btnMissoes').setAttribute('aria-expanded','false');escolherMissao(i)};$('#missoes').appendChild(b)})}
+function mostrarMissao(){   // faixa grande no alto: ícone, "Missão k de n", nome, enunciado e dica
+  const m=MISSOES[missao];$('#mDicaBox').hidden=true;
+  if(!m){$('#mIcone').textContent='🎨';$('#mTit').textContent='Modo livre';$('#mNome').textContent='Faça o que quiser!';$('#mTexto').textContent='Monte os blocos e aperte ▶. Para uma tarefa, abra 📋 Missões.';return}
+  $('#mIcone').textContent=feitas.has(chave(missao))?'✅':m.i;$('#mTit').textContent=`Missão ${missao+1} de ${MISSOES.length}`;$('#mNome').textContent=m.t;$('#mTexto').textContent=m.d;$('#mDicaBox').textContent='💡 '+m.dica}
+function mostrarDica(){if(missao>=0&&MISSOES[missao].dica)$('#mDicaBox').hidden=false}
+const primeiraPendente=()=>{const i=MISSOES.findIndex((_,k)=>!feitas.has(chave(k)));return i<0?0:i};
+function escolherMissao(i,mudo){missao=i;const m=MISSOES[i];LAB=m.lab?montarLab(m.lab):null;limparMesa();usouRosto=false;S.tool=m.tool||'caneta';atualizarFerr();
   alvoTraco=m.oculto?null:(m.alvo||m.guia||null);tampas=(m.tampa||[]).map(p=>({x:p[0],y:p[1]}));alvoTampa=m.alvoT||null;
-  S.rosto='NEUTRO';desenharRosto();$('#res').className='res';$('#res').textContent=m.d+'  Aperte ▶.';falar(m.d);desenharMissoes();render()}
+  S.rosto='NEUTRO';$('#res').className='';$('#res').textContent='';mostrarMissao();if(!mudo)falar(m.d);desenharMissoes();render()}
 function limparMesa(){chegouMeta=false;const m=MISSOES[missao];tracos=m&&m.pre?m.pre.map(g=>g.slice()):[];S.x=REPOUSO[0];S.y=REPOUSO[1];S.baixa=false;tampas=m&&m.tampa?m.tampa.map(p=>({x:p[0],y:p[1]})):[];render()}
 function falar(t){try{if(!$('#voz').checked||!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[\u{1F000}-\u{1FFFF}☀-➿️⚠]/gu,''));u.lang='pt-BR';u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
-function atualizarFerr(){$('#ferr').textContent=S.tool==='caneta'?'Ponta: ✏️ caneta':'Ponta: 🧹 empurrador'}
+function atualizarFerr(){$('#ferr').innerHTML=S.tool==='caneta'?'✏️<small>Caneta</small>':'🧹<small>Empurrador</small>'}
 $('#btnFesta').onclick=()=>{ctxAudio();celebrar()};
+$('#res').onclick=()=>{$('#res').textContent=''};
+$('#btnDica').onclick=()=>{const b=$('#mDicaBox');if(missao>=0)b.hidden=!b.hidden};
+$('#btnMissoes').onclick=()=>{const p=$('#painelMissoes');p.hidden=!p.hidden;$('#btnMissoes').setAttribute('aria-expanded',String(!p.hidden))};
+$('#btnAjuda').onclick=()=>$('#dlgAjuda').showModal();
+$('#btnPlano').onclick=()=>{$('#planoCorpo').innerHTML=missao>=0?planoHtml(nivel,missao):'<h2>👩‍🏫 Plano de aula</h2><p>Escolha uma missão em 📋 Missões para ver o plano dela.</p>';$('#dlgPlano').showModal()};
+document.querySelectorAll('.tog[data-alvo]').forEach(b=>b.onclick=()=>{const c=$('#'+b.dataset.alvo);c.checked=!c.checked;b.setAttribute('aria-pressed',String(c.checked));if(b.dataset.alvo==='voz'&&!c.checked)try{speechSynthesis.cancel()}catch(e){}});
 $('#ferr').onclick=()=>{S.tool=S.tool==='caneta'?'empurrador':'caneta';atualizarFerr()};
 
 // ===== Executar =====
@@ -480,7 +652,7 @@ function salvar(){try{localStorage.setItem('lite-blocos-'+nivel,JSON.stringify(B
 async function executar(){
   if(atual&&$('#btnExec').disabled)return;
   const {cmds,aviso}=compilar();mostrarComandos();
-  const id=++atual;S.parar=false;$('#btnExec').disabled=true;$('#res').className='res';$('#res').textContent='Executando...';
+  const id=++atual;S.parar=false;$('#btnExec').disabled=true;$('#res').className='';$('#res').textContent='Executando...';
   usouRosto=false;vistos=new Set();ordem=[];chegouMeta=false;let erro='',idx=0;ctxAudio();
   const real=usbEscritor?usbMandar(cmds.map(k=>k.c)):null;
   for(const k of cmds){ws.highlightBlock(k.id);semParedes=idx++===0||k.c.startsWith('repouso');if(k.c.startsWith('rosto')){usouRosto=true;vistos.add(k.c.split(' ')[1])}if(/^(rosto|som|numero) /.test(k.c))ordem.push(k.c);erro=await execSim(id,k.c);if(erro)break}
@@ -489,11 +661,11 @@ async function executar(){
   if(real)await real;
   let msg,ganhou=false;
   if(erro==='parei')msg='Parei.';
-  else if(erro==='bateu na parede'){msg='Bateu na parede! 🧱 Volte e escolha outro caminho (🧽 limpa a mesa).';if(missao>=0&&MISSOES[missao].dica)msg+=' Dica: '+MISSOES[missao].dica}
+  else if(erro==='bateu na parede'){msg='Bateu na parede! 🧱 Escolha outro caminho (🧽 limpa a mesa).';tremer();mostrarDica()}
   else if(erro)msg='Ops! '+erro+'. Mude os blocos e tente de novo.';
   else{msg=aviso||'Pronto!';
-    if(missao>=0&&avaliar(MISSOES[missao])){msg='Muito bem! 🎉 '+msg;ganhou=true;$('#res').className='res ok';feitas.add(chave(missao));try{localStorage.setItem('lite-feitas',JSON.stringify([...feitas]))}catch(e){}desenharMissoes();barraNiveis()}
-    else if(missao>=0&&!aviso){const m=MISSOES[missao];msg+=' '+(m.lab?'Ainda não chegou na ⭐.':m.alvoT?'A tampinha ainda não chegou no alvo.':m.forma?descreverFigura(m.forma):'Ainda não é a figura.')+' Dica: '+m.dica}}
+    if(missao>=0&&avaliar(MISSOES[missao])){msg='Muito bem! 🎉 '+msg;ganhou=true;$('#res').className='ok';feitas.add(chave(missao));try{localStorage.setItem('lite-feitas',JSON.stringify([...feitas]))}catch(e){}desenharMissoes();barraNiveis()}
+    else if(missao>=0&&!aviso){const m=MISSOES[missao];msg+=' '+(m.lab?'Ainda não chegou na ⭐.':m.alvoT?'A tampinha ainda não chegou no alvo.':m.forma?descreverFigura(m.forma):'Ainda não é a figura.');mostrarDica()}}
   $('#res').textContent=msg;
   if(ganhou){celebrar();setTimeout(()=>falar(msg),1300)}                                          // completou: Dummy feliz, com bips
   else if(erro&&erro!=='parei'){S.rosto='TRISTE';render();tocar('TRISTE');falar(msg)}
@@ -552,8 +724,8 @@ function mudarNivel(k,missaoInicial){
   if(ws){ws.updateToolbox(toolboxDe(NIVEIS[k].blocos));abrirPaleta();let est=PROG_INICIAL;try{const g=localStorage.getItem('lite-blocos-'+k);if(g)est=JSON.parse(g)}catch(e){}
     try{Blockly.serialization.workspaces.load(est,ws)}catch(e){Blockly.serialization.workspaces.load(PROG_INICIAL,ws)}
     if(!ws.getTopBlocks(false).some(b=>b.type==='l_inicio'))Blockly.serialization.workspaces.load(PROG_INICIAL,ws);mostrarComandos()}
-  $('#res').className='res';$('#res').textContent='';barraNiveis();desenharMissoes();render();
-  if(missaoInicial!=null&&MISSOES[missaoInicial])escolherMissao(missaoInicial)}
+  $('#res').className='';$('#res').textContent='';barraNiveis();
+  const ini=missaoInicial!=null&&MISSOES[missaoInicial]?missaoInicial:primeiraPendente();escolherMissao(ini,missaoInicial==null)}
 
 // ===== App instalável (PWA): funciona offline depois de aberto uma vez =====
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
@@ -565,7 +737,7 @@ function iniciar(){
   try{nivel=Math.min(5,Math.max(1,+localStorage.getItem('lite-nivel')||1))}catch(e){}
   if(PARAMS.get('nivel'))nivel=Math.min(5,Math.max(1,+PARAMS.get('nivel')||1));   // ?nivel=2 abre direto no nível (link de tarefa do professor)
   MISSOES=NIVEIS[nivel].missoes;if(PARAMS.has('travar'))$('#niveis').hidden=true;      // &travar esconde a trilha: o aluno fica só no nível do link
-  if(!window.Blockly){$('#blocos').innerHTML='<p class="dica" style="padding:14px">Não consegui carregar os blocos (Blockly). Recarregue a página.</p>';render();desenharRosto();desenharMissoes();return}
+  if(!window.Blockly){$('#blocos').innerHTML='<p class="dica" style="padding:14px">Não consegui carregar os blocos (Blockly). Recarregue a página.</p>';render();desenharRosto();desenharMissoes();mostrarMissao();return}
   definirBlocos();
   ws=Blockly.inject('blocos',{toolbox:toolboxDe(NIVEIS[nivel].blocos),renderer:'zelos',theme:Blockly.Themes.Zelos,trashcan:true,sounds:false,media:(window.BLOCKLY_MEDIA||'vendor/blockly/media/'),
     zoom:{controls:false,wheel:false,startScale:1.1},move:{scrollbars:true,drag:true,wheel:true},grid:{spacing:24,length:2,colour:'#c5d0d2',snap:true}});
@@ -574,8 +746,11 @@ function iniciar(){
   if(!ws.getTopBlocks(false).some(b=>b.type==='l_inicio'))Blockly.serialization.workspaces.load(PROG_INICIAL,ws);
   ws.addChangeListener(e=>{if(e.isUiEvent)return;mostrarComandos();salvar()});
   abrirPaleta();new ResizeObserver(()=>Blockly.svgResize(ws)).observe($('#blocos'));
-  mostrarComandos();barraNiveis();desenharMissoes();desenharRosto();render();
-  if(PARAMS.has('missao')&&MISSOES[+PARAMS.get('missao')])escolherMissao(+PARAMS.get('missao'))}   // ?nivel=2&missao=1 abre a tarefa
+  mostrarComandos();barraNiveis();
+  escolherMissao(PARAMS.has('missao')&&MISSOES[+PARAMS.get('missao')]?+PARAMS.get('missao'):primeiraPendente(),true);
+  let visto=false;try{visto=!!localStorage.getItem('lite-visto');localStorage.setItem('lite-visto','1')}catch(e){visto=true}
+  if(!visto&&!PARAMS.has('travar'))$('#dlgAjuda').showModal();
+  if(location.protocol==='http:')$('#cartaoEnviar').open=true}   // ?nivel=2&missao=1 abre a tarefa
 iniciar();
 </script>
 </body>
