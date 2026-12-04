@@ -48,7 +48,7 @@ h3{margin:0;font-size:15px}
 .btn.principal{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-size:16px;font-weight:700;padding:8px 14px}
 .btn.pequeno{font-size:14px;padding:6px 10px;min-height:36px}
 .btn:disabled{opacity:.5;cursor:default}
-.missoes{display:flex;flex-wrap:wrap;gap:6px;max-height:150px;overflow-y:auto}
+.missoes{display:flex;flex-wrap:wrap;gap:6px;max-height:200px;overflow-y:auto}
 .missao{flex:0 0 auto;border:2px solid var(--line);background:var(--panel);color:var(--fg);border-radius:10px;padding:4px 10px;cursor:pointer;font:inherit;font-size:13px;display:flex;gap:6px;align-items:center;white-space:nowrap}
 .missao .ic{font-size:18px}
 .missao b{font-weight:700}
@@ -146,6 +146,7 @@ const ZONA={x0:5,x1:25,y0:3,y1:19};                           // área de desenh
 const FOLHA={w:29.7,h:21}, PASSO=0.2, R_PONTA=1.0, R_TAMPA=1.5, CIRC_SEG=72;
 const ROSTOS={FELIZ:[0,102,102,0,129,66,60,0],TRISTE:[0,102,102,0,0,60,66,129],SURPRESO:[0,102,102,0,24,36,36,24],BRAVO:[129,102,102,0,0,60,66,0],
   AMOR:[0,102,255,255,255,126,60,24],SONO:[0,0,102,0,0,24,24,0],NEUTRO:[0,102,102,0,0,126,0,0]};   // iguais a rostos.h
+const DIGITOS_JS=[[16,48,16,16,16,16,56,0],[56,68,4,8,16,32,124,0],[120,4,4,56,4,4,120,0],[8,24,40,72,124,8,8,0],[124,64,120,4,4,68,56,0],[24,32,64,120,68,68,56,0],[124,4,8,16,32,32,32,0],[56,68,68,56,68,68,56,0]];DIGITOS_JS.forEach((d,i)=>ROSTOS['N'+(i+1)]=d);   // números 1 a 8 na matriz: iguais a DIGITOS em rostos.h
 const EMO=[['😀 feliz','FELIZ'],['😢 triste','TRISTE'],['😮 surpreso','SURPRESO'],['😠 bravo','BRAVO'],['😍 amor','AMOR'],['😴 sono','SONO'],['😐 normal','NEUTRO']];
 
 // ===== Cinemática do braço plano (igual a cinematica_plana.h) =====
@@ -217,14 +218,21 @@ function formaOk(f){const v=vertices(tracos);if(!v)return false;
   if(f.tipo==='triangulo')return v.length===3&&v.every(a=>a.len>=7.5);
   if(v.length!==4||!retos(v)||Math.abs(v[0].len-v[2].len)>.7||Math.abs(v[1].len-v[3].len)>.7)return false;
   if(f.tipo==='quadrado')return Math.abs(v[0].len-v[1].len)<.7&&Math.abs(v[0].len-f.lado)<.7;
+  if(f.tipo==='perimetro')return Math.abs(2*(v[0].len+v[1].len)-f.valor)<1.2;
+  if(f.tipo==='area')return Math.abs(v[0].len*v[1].len-f.valor)<5;
   if(f.tipo==='retangulo'){const a=[v[0].len,v[1].len].sort((p,q)=>p-q);return Math.abs(a[0]-f.menor)<.8&&Math.abs(a[1]-f.maior)<.8}
   return false}
 function descreverFigura(f){const v=vertices(tracos);
   if(!tracos.length)return 'Você ainda não desenhou nada: baixe a ponta (✏️⬇️).';
   if(!v)return 'A figura precisa ficar fechada, feita sem levantar a ponta, voltando ao ponto de onde saiu.';
-  const nome={triangulo:'triângulo',quadrado:'quadrado',retangulo:'retângulo'}[f.tipo],n={triangulo:3,quadrado:4,retangulo:4}[f.tipo];
+  const nome={triangulo:'triângulo',quadrado:'quadrado',retangulo:'retângulo',perimetro:'retângulo',area:'retângulo'}[f.tipo],n=f.tipo==='triangulo'?3:4;
   if(v.length!==n)return `Seu desenho tem ${v.length} lados e o ${nome} tem ${n}.`;
+  if(f.tipo==='perimetro')return `Seu retângulo dá a volta em ${Math.round(2*(v[0].len+v[1].len)/4)} casas e o pedido é ${f.valor/4}. Some os 4 lados!`;
+  if(f.tipo==='area')return `Seu retângulo cobre ${Math.round(v[0].len*v[1].len/16*10)/10} quadradinhos e o pedido é ${f.valor/16}. Multiplique comprimento por altura!`;
   return f.tipo==='triangulo'?'O triângulo precisa de lados com pelo menos 2 casas.':'Os lados não têm o tamanho pedido.'}
+const ultimoRosto=()=>{const r=ordem.filter(c=>/^(rosto|numero) /.test(c));return r.length?r[r.length-1]:''};
+const subseq=l=>{let i=0;for(const c of ordem){if(c===l[i])i++;if(i===l.length)return true}return false};
+function contarTracinhos(){let n=0,len=0,ant=null;for(const g of tracos){if(ant&&Math.hypot(g[0]-ant[2],g[1]-ant[3])>.3){if(len>=2.5)n++;len=0}len+=Math.hypot(g[2]-g[0],g[3]-g[1]);ant=g}if(len>=2.5)n++;return n}
 // ===== Rosto do Dummy (matriz 8x8): fica na mesa, perto da base do braço =====
 let animAte=0,animMs=1,bipAte=0,bipTexto='';
 const CARA={x:6.4,y:26.6,lado:6.6};   // centro e tamanho (cm) da caixa com a matriz de LEDs
@@ -295,6 +303,7 @@ async function execSim(id,linha){
     return await ponta(id,false)?'':'parei'}
   if(c==='repouso'){if(!await ponta(id,false))return 'parei';return await andarReto(id,REPOUSO[0],REPOUSO[1])?'':'parei'}
   if(c==='esperar'){if(isNaN(n[0]))return 'use esperar S';await espera($('#rapido').checked?30:n[0]*1000);return id!==atual||S.parar?'parei':''}
+  if(c==='numero'){const k=n[0];if(!(k>=1&&k<=8))return 'use numero N (1 a 8)';S.rosto='N'+k;desenharRosto();return ''}
   if(c==='som'){const k=(p[1]||'').toUpperCase();if(!SONS[k])return 'som desconhecido';await tocar(k,id);return id!==atual||S.parar?'parei':''}
   if(c==='rosto'){const k=(p[1]||'').toUpperCase();if(!ROSTOS[k])return 'rosto desconhecido';S.rosto=k;desenharRosto();return ''}
   return 'comando desconhecido'}
@@ -312,6 +321,7 @@ function definirBlocos(){
     {type:'l_subir',message0:'✏️ ⬆️',...st,colour:cor.ponta,tooltip:'Levantar a ponta: anda sem desenhar'},
     {type:'l_circulo',message0:'⭕',...st,colour:cor.ponta,tooltip:'Desenhar um círculo em volta do ponto onde está'},
     {type:'l_som',message0:'🔊 %1',args0:[{type:'field_dropdown',name:'S',options:[['🔊 bip','BIP'],['😀 feliz','FELIZ'],['😢 triste','TRISTE'],['🏆 vitória','VITORIA']]}],...st,colour:cor.rosto,tooltip:'Tocar um som (bip)'},
+    {type:'l_numero',message0:'🔢 %1',args0:[{type:'field_dropdown',name:'N',options:[1,2,3,4,5,6,7,8].map(n=>[''+n,''+n])}],...st,colour:cor.rosto,tooltip:'Mostrar um número (1 a 8) no rosto do Dummy'},
     {type:'l_rosto',message0:'🙂 %1',args0:[{type:'field_dropdown',name:'R',options:EMO}],...st,colour:cor.rosto,tooltip:'Mostrar um rosto'},
     {type:'l_andar',message0:'🚶 %1 %2 casas',args0:[{type:'field_dropdown',name:'D',options:[['⬆️','l_frente'],['⬇️','l_tras'],['⬅️','l_esq'],['➡️','l_dir'],['↗️','l_ne'],['↘️','l_se'],['↙️','l_so'],['↖️','l_no']]},{type:'field_dropdown',name:'N',options:[1,2,3,4,5].map(n=>[''+n,''+n])}],...st,colour:cor.mover,tooltip:'Andar várias casas de uma vez'},
     {type:'l_ir',message0:'📍 ir para x %1 y %2',args0:[{type:'field_number',name:'X',value:5,min:5,max:25,precision:1},{type:'field_number',name:'Y',value:3,min:3,max:19,precision:1}],...st,colour:cor.mover,tooltip:'Ir até o ponto (x, y) da folha, em centímetros'},
@@ -320,7 +330,7 @@ function definirBlocos(){
     {type:'l_repetir',message0:'🔁 %1 ×',args0:[{type:'field_dropdown',name:'N',options:[2,3,4,5,6].map(n=>[''+n,''+n])}],message1:'%1',args1:[{type:'input_statement',name:'FAZER'}],...st,colour:cor.ctl,tooltip:'Repetir'}])}
 // Paleta em categorias (como no Scratch): só aparecem as categorias que têm blocos no nível.
 const CATEGORIAS=[['Mover','#4C97FF',['l_andar','l_ir','l_frente','l_tras','l_esq','l_dir','l_ne','l_se','l_so','l_no']],
-  ['Caneta','#3DB54A',['l_descer','l_subir','l_circulo','l_quadrado']],['Rosto e som','#9966FF',['l_rosto','l_som']],['Repetir','#FF9F1A',['l_repetir','l_repetir_n']]];
+  ['Caneta','#3DB54A',['l_descer','l_subir','l_circulo','l_quadrado']],['Rosto e som','#9966FF',['l_rosto','l_som','l_numero']],['Repetir','#FF9F1A',['l_repetir','l_repetir_n']]];
 const toolboxDe=lista=>({kind:'categoryToolbox',contents:CATEGORIAS.map(([nome,colour,ts])=>({kind:'category',name:nome,colour,contents:ts.filter(t=>lista.includes(t)).map(t=>({kind:'block',type:t,gap:6}))})).filter(c=>c.contents.length)});
 function abrirPaleta(){try{const tb=ws.getToolbox();tb.getFlyout().autoClose=false;tb.selectItemByPosition(0)}catch(e){}}   // a paleta fica aberta, sem fechar ao clicar fora
 const PROG_INICIAL={blocks:{languageVersion:0,blocks:[{type:'l_inicio',x:20,y:16,deletable:false,next:{block:{type:'l_rosto',fields:{R:'FELIZ'}}}}]}};
@@ -357,6 +367,7 @@ function compilar(){
         add(`circulo ${x} ${y} ${CASA}`,b);x+=CASA;baixa=false;break;
       case 'l_rosto':add('rosto '+b.getFieldValue('R'),b);break;
       case 'l_som':add('som '+b.getFieldValue('S'),b);break;
+      case 'l_numero':add('numero '+b.getFieldValue('N'),b);break;
       case 'l_repetir':for(let i=0;i<+b.getFieldValue('N');i++)seq(b.getInputTargetBlock('FAZER'));break}};
   seq(raiz.getNextBlock());add('repouso',raiz);return{cmds:out,aviso}}
 
@@ -369,7 +380,7 @@ function cobre(alvo,desenhado){   // cada ponto do alvo (a cada 0,5 cm) tem um t
   desenhado.forEach(s=>total+=Math.hypot(s[2]-s[0],s[3]-s[1]));return total<=comp*1.35}
 const SETAS4=['l_frente','l_tras','l_esq','l_dir'],DIAG=['l_ne','l_se','l_so','l_no'];
 const NIVEIS={
- 1:{nome:'1º ano',desc:'Setas e a ponta',blocos:[...SETAS4,'l_descer','l_subir','l_rosto','l_som'],missoes:[
+ 1:{nome:'1º ano',desc:'Setas e a ponta',blocos:[...SETAS4,'l_descer','l_subir','l_rosto','l_som','l_numero'],missoes:[
    {i:'😀',t:'Rosto',d:'Faça o Dummy Lite sorrir.',dica:'Use o bloco 🙂 e escolha 😀.',ok:()=>S.rosto==='FELIZ'&&usouRosto},
    {i:'➖',t:'Linha',d:'Desenhe uma linha reta de três casas.',dica:'Primeiro ✏️⬇️, depois ➡️ ➡️ ➡️.',alvo:lin([5,3],[17,3])},
    {i:'🔠',t:'Letra L',d:'Desenhe a letra L. Ande para cima sem desenhar, depois desça desenhando.',dica:'⬆️ ⬆️ ⬆️ (sem desenhar), ✏️⬇️, ⬇️ ⬇️ ⬇️, ➡️ ➡️.',alvo:lin([5,15],[5,3],[13,3])},
@@ -383,8 +394,13 @@ const NIVEIS={
    {i:'😢',t:'Duas emoções',d:'Mostre um rosto triste 😢 e depois um rosto feliz 😀.',dica:'Use dois blocos 🙂: primeiro 😢, depois 😀.',ok:()=>vistos.has('TRISTE')&&vistos.has('FELIZ')},
    {i:'🔊',t:'Sorriso com bip',d:'Faça o Dummy sorrir e dar um bip. Use só 2 blocos: primeiro 🙂 feliz, depois 🔊 bip.',dica:'Bloco 1: 🙂 😀 feliz. Bloco 2: 🔊 bip.',maxBlocos:2,ok:()=>{const a=ordem.indexOf('rosto FELIZ'),b=ordem.findIndex(c=>c.startsWith('som'));return a>=0&&b>a}},
    {i:'⬆️',t:'Empurrar para cima',d:'Empurre a tampinha para cima, até o alvo laranja. Vá para baixo dela e empurre!',tool:'empurrador',tampa:[[13,7]],alvoT:[13,15],dica:'➡️ ➡️, depois ✏️⬇️ e ⬆️ ⬆️.'},
-   {i:'⬅️',t:'Empurrar para a esquerda',d:'Empurre a tampinha para a esquerda. Primeiro vá para o lado direito dela, sem encostar!',tool:'empurrador',tampa:[[21,7]],alvoT:[9,7],dica:'➡️ ×5, ⬆️, ✏️⬇️ e ⬅️ ⬅️ ⬅️.'}]},
- 2:{nome:'2º ano',desc:'Diagonais, repetir e círculo',blocos:[...SETAS4,...DIAG,'l_descer','l_subir','l_circulo','l_rosto','l_som','l_repetir'],missoes:[
+   {i:'⬅️',t:'Empurrar para a esquerda',d:'Empurre a tampinha para a esquerda. Primeiro vá para o lado direito dela, sem encostar!',tool:'empurrador',tampa:[[21,7]],alvoT:[9,7],dica:'➡️ ×5, ⬆️, ✏️⬇️ e ⬅️ ⬅️ ⬅️.'},
+   {i:'✋',t:'Conte até 3',d:'Conte 1, 2, 3 desenhando 3 tracinhos separados, um para cada número.',dica:'✏️⬇️ ➡️ ✏️⬆️ ➡️, e de novo, até ter 3 tracinhos.',oculto:true,ok:()=>contarTracinhos()===3},
+   {i:'🎁',t:'Emoji: presente',d:'Você ganhou um presente! 🎁 Como o Dummy fica? Mostre o rosto dele.',dica:'Bloco 🙂 com um rosto de alegria ou de amor.',ok:()=>['rosto FELIZ','rosto AMOR'].includes(ultimoRosto())},
+   {i:'🍦',t:'Emoji: sorvete',d:'O sorvete do Dummy caiu no chão! 🍦 Mostre como ele fica.',dica:'Bloco 🙂 com o rosto 😢 triste.',ok:()=>ultimoRosto()==='rosto TRISTE'},
+   {i:'😮',t:'Emoji: susto',d:'Um barulho forte! Que susto! Mostre o rosto do Dummy.',dica:'Bloco 🙂 com o rosto 😮 surpreso.',ok:()=>ultimoRosto()==='rosto SURPRESO'},
+   {i:'5️⃣',t:'Número 5',d:'Mostre o número 5 no rosto do Dummy.',dica:'Bloco 🔢 e escolha o 5.',ok:()=>ultimoRosto()==='numero 5'}]},
+ 2:{nome:'2º ano',desc:'Diagonais, repetir e círculo',blocos:[...SETAS4,...DIAG,'l_descer','l_subir','l_circulo','l_rosto','l_som','l_numero','l_repetir'],missoes:[
    {i:'▭',t:'Retângulo',d:'Desenhe um retângulo: 4 casas de um lado e 2 do outro. Pode deitar ou em pé, e girar para qualquer lado.',dica:'Use 🔁 para não repetir tanto.',guia:lin([5,3],[21,3],[21,11],[5,11],[5,3]),forma:{tipo:'retangulo',menor:8,maior:16}},
    {i:'📐',t:'Triângulo',d:'Desenhe um triângulo: 3 lados e 3 cantos, sem levantar a ponta. Pode ser de qualquer jeito e girar para os dois lados, o tracejado é só uma ideia.',dica:'➡️ ➡️ ➡️, depois ↖️ ↖️ ↖️ e ⬇️ ⬇️ ⬇️. Cada lado com pelo menos 2 casas.',guia:lin([5,3],[17,3],[5,15],[5,3]),forma:{tipo:'triangulo'}},
    {i:'🪜',t:'Escada',d:'Desenhe uma escada com três degraus. Use o bloco de repetir!',dica:'🔁 3 × ( ➡️ ⬆️ ).',alvo:lin([5,3],[9,3],[9,7],[13,7],[13,11],[17,11],[17,15])},
@@ -393,8 +409,13 @@ const NIVEIS={
    {i:'🧭',t:'Labirinto diagonal',d:'Aqui o caminho anda na diagonal. Chegue até a ⭐.',dica:'↗️ ↗️, ↘️, ↗️, depois ⬆️ ⬆️.',lab:{estradas:[[[0,0],[2,2],[3,1],[4,2],[4,4]],[[1,1],[3,1]],[[2,2],[2,4]]],meta:[4,4]}},
    {i:'💎',t:'Losango',d:'Desenhe um losango, um quadrado "em pé" apoiado numa ponta.',dica:'➡️ sem desenhar, ✏️⬇️, depois ↗️ ↖️ ↙️ ↘️.',alvo:lin([9,3],[13,7],[9,11],[5,7],[9,3])},
    {i:'🏠',t:'Casinha',d:'Desenhe uma casinha: paredes de quadrado e um telhado de triângulo.',dica:'✏️⬇️ ➡️ ➡️ ⬆️ ⬆️ ↖️ ↙️ ⬇️ ⬇️.',alvo:lin([5,3],[13,3],[13,11],[9,15],[5,11],[5,3])},
-   {i:'⚡',t:'Letra Z',d:'Desenhe a letra Z: um traço em cima, uma diagonal e um traço embaixo.',dica:'⬆️ ⬆️ sem desenhar, ✏️⬇️, ➡️ ➡️, ↙️ ↙️, ➡️ ➡️.',alvo:lin([5,11],[13,11],[5,3],[13,3])}]},
- 3:{nome:'3º ano',desc:'Andar várias casas e contar repetições',blocos:['l_andar','l_descer','l_subir','l_circulo','l_rosto','l_som','l_repetir_n'],missoes:[
+   {i:'⚡',t:'Letra Z',d:'Desenhe a letra Z: um traço em cima, uma diagonal e um traço embaixo.',dica:'⬆️ ⬆️ sem desenhar, ✏️⬇️, ➡️ ➡️, ↙️ ↙️, ➡️ ➡️.',alvo:lin([5,11],[13,11],[5,3],[13,3])},
+   {i:'➕',t:'Soma 2 + 3',d:'Quanto é 2 + 3? Desenhe uma linha: ande 2 casas e depois mais 3 casas. Onde você parou?',dica:'✏️⬇️, ➡️ ➡️ (2) e ➡️ ➡️ ➡️ (mais 3). Parou na casa 5!',oculto:true,alvo:lin([5,3],[25,3])},
+   {i:'7️⃣',t:'Soma no rosto',d:'Quanto é 4 + 3? Mostre a resposta no rosto do Dummy.',dica:'4 + 3 = 7. Use o bloco 🔢.',ok:()=>ultimoRosto()==='numero 7'},
+   {i:'📖',t:'História de 3 rostos',d:'Conte uma história: acordei feliz 😀, levei um susto 😮 e fiquei triste 😢. Mostre os 3 rostos, nessa ordem.',dica:'Três blocos 🙂: feliz, surpreso, triste.',ok:()=>subseq(['rosto FELIZ','rosto SURPRESO','rosto TRISTE'])},
+   {i:'🎵',t:'Rosto e som combinam',d:'Mostre 😢 com o som triste e depois 😀 com o som feliz.',dica:'🙂 triste, 🔊 triste, 🙂 feliz, 🔊 feliz.',ok:()=>subseq(['rosto TRISTE','som TRISTE','rosto FELIZ','som FELIZ'])},
+   {i:'😴',t:'Dormir e acordar',d:'O Dummy está com sono 😴 e depois acorda feliz 😀. Mostre os dois rostos.',dica:'🙂 sono e depois 🙂 feliz.',ok:()=>subseq(['rosto SONO','rosto FELIZ'])}]},
+ 3:{nome:'3º ano',desc:'Andar várias casas e contar repetições',blocos:['l_andar','l_descer','l_subir','l_circulo','l_rosto','l_som','l_numero','l_repetir_n'],missoes:[
    {i:'⬜',t:'Quadrado em 4 blocos',d:'Desenhe um quadrado de 3 casas usando só 4 blocos de andar.',dica:'🚶 ➡️ 3, 🚶 ⬆️ 3, 🚶 ⬅️ 3, 🚶 ⬇️ 3 (com a ponta para baixo).',guia:lin([5,3],[17,3],[17,15],[5,15],[5,3]),forma:{tipo:'quadrado',lado:12},maxBlocos:6},
    {i:'⚡',t:'Zigue-zague',d:'Desenhe um zigue-zague de 4 pontas: sobe na diagonal e desce, 2 vezes.',dica:'🔁 repetir 2 vezes ( 🚶 ↗️ 1, 🚶 ↘️ 1 ).',alvo:lin([5,3],[9,7],[13,3],[17,7],[21,3])},
    {i:'🔲',t:'Quadrado no meio',d:'Desenhe um quadrado de 2 casas começando no meio da folha, no ponto (9, 7).',dica:'Ande sem desenhar até o ponto, depois ✏️⬇️ e 4 lados de 2 casas.',alvo:lin([9,7],[17,7],[17,15],[9,15],[9,7])},
@@ -402,8 +423,13 @@ const NIVEIS={
    {i:'🧭',t:'Labirinto dos corredores',d:'Chegue na ⭐ usando poucos blocos: cada 🚶 anda várias casas de uma vez.',dica:'🚶 ⬆️ 4, ➡️ 2, ⬇️ 3, ➡️ 2, ⬆️ 3, ➡️ 1.',maxBlocos:7,lab:{estradas:[[[0,0],[0,4],[2,4],[2,1],[4,1],[4,4],[5,4]],[[0,2],[1,2]],[[2,3],[3,3]]],meta:[5,4]}},
    {i:'▭',t:'Retângulo em 4 blocos',d:'Desenhe um retângulo de 3 casas por 2 usando só 4 blocos de andar (e a ponta).',dica:'✏️⬇️, 🚶 ➡️ 3, 🚶 ⬆️ 2, 🚶 ⬅️ 3, 🚶 ⬇️ 2.',alvo:lin([5,3],[17,3],[17,11],[5,11],[5,3]),maxBlocos:6},
    {i:'🪜',t:'Escada com repetir',d:'Desenhe uma escada de 4 degraus com apenas 4 blocos.',dica:'✏️⬇️ e 🔁 4 vezes ( 🚶 ➡️ 1, 🚶 ⬆️ 1 ).',alvo:lin([5,3],[9,3],[9,7],[13,7],[13,11],[17,11],[17,15],[21,15],[21,19]),maxBlocos:5},
-   {i:'➖',t:'Linha pontilhada',d:'Desenhe uma linha pontilhada: 3 tracinhos com espaço entre eles.',dica:'🔁 2 vezes ( ✏️⬇️, 🚶 ➡️ 1, ✏️⬆️, 🚶 ➡️ 1 ) e depois mais um tracinho: ✏️⬇️, 🚶 ➡️ 1.',alvo:lin([5,3],[9,3]).concat(lin([13,3],[17,3]),lin([21,3],[25,3])),maxBlocos:8}]},
- 4:{nome:'4º e 5º ano',desc:'Coordenadas, quadrados e repetições',blocos:['l_ir','l_andar','l_quadrado','l_repetir_n','l_descer','l_subir','l_circulo','l_rosto','l_som'],missoes:[
+   {i:'➖',t:'Linha pontilhada',d:'Desenhe uma linha pontilhada: 3 tracinhos com espaço entre eles.',dica:'🔁 2 vezes ( ✏️⬇️, 🚶 ➡️ 1, ✏️⬆️, 🚶 ➡️ 1 ) e depois mais um tracinho: ✏️⬇️, 🚶 ➡️ 1.',alvo:lin([5,3],[9,3]).concat(lin([13,3],[17,3]),lin([21,3],[25,3])),maxBlocos:8},
+   {i:'½',t:'Metade',d:'Desenhe um quadrado de 4 casas de lado e depois divida em duas partes iguais com uma linha no meio.',dica:'Quadrado: ✏️⬇️, 🚶 ➡️ 4, ⬆️ 4, ⬅️ 4, ⬇️ 4. Depois ✏️⬆️, 🚶 ➡️ 2, ✏️⬇️ e 🚶 ⬆️ 4.',oculto:true,ok:()=>{const q=lin([5,3],[21,3],[21,19],[5,19],[5,3]);return cobre(q.concat(lin([13,3],[13,19])),tracos)||cobre(q.concat(lin([5,11],[21,11])),tracos)}},
+   {i:'✖️',t:'Multiplicação 3 × 2',d:'3 × 2 = 6. Desenhe 3 linhas de 2 casas, uma em cima da outra, usando o bloco de repetir.',dica:'🔁 3 vezes ( ✏️⬇️, 🚶 ➡️ 2, ✏️⬆️, 🚶 ⬅️ 2, 🚶 ⬆️ 1 ).',oculto:true,maxBlocos:8,alvo:lin([5,3],[13,3]).concat(lin([5,7],[13,7]),lin([5,11],[13,11]))},
+   {i:'6️⃣',t:'3 × 2 no rosto',d:'Quanto é 3 × 2? Mostre a resposta no rosto do Dummy.',dica:'3 × 2 = 6. Use o bloco 🔢.',ok:()=>ultimoRosto()==='numero 6'},
+   {i:'🚀',t:'Contagem regressiva',d:'Faça a contagem regressiva 3, 2, 1 no rosto do Dummy e termine com um rosto feliz 😀.',dica:'🔢 3, 🔢 2, 🔢 1 e depois 🙂 feliz.',ok:()=>subseq(['numero 3','numero 2','numero 1','rosto FELIZ'])},
+   {i:'🔔',t:'Festa de bips',d:'Faça o Dummy dar 3 bips usando só 2 blocos. Dica de matemática: 3 × 1 bip!',dica:'🔁 repetir 3 vezes com um bloco 🔊 bip dentro.',maxBlocos:2,ok:()=>ordem.filter(c=>c==='som BIP').length===3}]},
+ 4:{nome:'4º e 5º ano',desc:'Coordenadas, quadrados e repetições',blocos:['l_ir','l_andar','l_quadrado','l_repetir_n','l_descer','l_subir','l_circulo','l_rosto','l_som','l_numero'],missoes:[
    {i:'📍',t:'Borda da folha',d:'Desenhe um retângulo pelos 4 cantos da área quadriculada: (5, 3), (25, 3), (25, 19) e (5, 19).',dica:'✏️⬇️ e depois 📍 com cada ponto. Não esqueça de voltar ao (5, 3).',alvo:lin([5,3],[25,3],[25,19],[5,19],[5,3])},
    {i:'🔺',t:'Triângulo por pontos',d:'Desenhe o triângulo de vértices (5, 3), (17, 3) e (11, 15).',dica:'✏️⬇️ e 📍 (17, 3), 📍 (11, 15), 📍 (5, 3).',alvo:lin([5,3],[17,3],[11,15],[5,3])},
    {i:'⬜',t:'Quadrado de lado 3',d:'Use o bloco do quadrado para desenhar um quadrado de lado 3 casas.',dica:'⬜ quadrado de lado 3 casas (ele desce a ponta sozinho).',guia:lin([5,3],[17,3],[17,15],[5,15],[5,3]),forma:{tipo:'quadrado',lado:12}},
@@ -411,7 +437,12 @@ const NIVEIS={
    {i:'🧭',t:'Labirinto por pontos',d:'Chegue na ⭐ usando só o bloco 📍, um para cada curva do caminho.',dica:'📍 (25, 3), (25, 11), (9, 11), (9, 19), (21, 19).',maxBlocos:6,lab:{estradas:[[[0,0],[5,0],[5,2],[1,2],[1,4],[4,4]],[[3,0],[3,1]],[[5,2],[5,4]]],meta:[4,4]}},
    {i:'💎',t:'Losango por pontos',d:'Desenhe um losango pelos pontos (13, 3), (21, 11), (13, 19) e (5, 11).',dica:'📍 (13, 3) com a ponta para cima, ✏️⬇️ e 📍 em cada ponto, voltando ao (13, 3).',alvo:lin([13,3],[21,11],[13,19],[5,11],[13,3])},
    {i:'🪁',t:'Pipa',d:'Desenhe uma pipa pelos pontos (13, 3), (21, 7), (13, 19) e (5, 7).',dica:'📍 (13, 3) sem desenhar, ✏️⬇️ e depois 📍 (21, 7), (13, 19), (5, 7), (13, 3).',alvo:lin([13,3],[21,7],[13,19],[5,7],[13,3])},
-   {i:'🔳',t:'Três quadrados',d:'Desenhe três quadrados no mesmo canto: de lado 1, de lado 2 e de lado 3 casas.',dica:'✏️⬇️ e depois ⬜ 1, ⬜ 2 e ⬜ 3.',alvo:lin([5,3],[9,3],[9,7],[5,7],[5,3]).concat(lin([5,3],[13,3],[13,11],[5,11],[5,3]),lin([5,3],[17,3],[17,15],[5,15],[5,3])),maxBlocos:4}]}};
+   {i:'🔳',t:'Três quadrados',d:'Desenhe três quadrados no mesmo canto: de lado 1, de lado 2 e de lado 3 casas.',dica:'✏️⬇️ e depois ⬜ 1, ⬜ 2 e ⬜ 3.',alvo:lin([5,3],[9,3],[9,7],[5,7],[5,3]).concat(lin([5,3],[13,3],[13,11],[5,11],[5,3]),lin([5,3],[17,3],[17,15],[5,15],[5,3])),maxBlocos:4},
+   {i:'📏',t:'Perímetro 12',d:'Desenhe um retângulo cuja volta (perímetro) mede 12 casas. Dica: os 4 lados somam 12.',dica:'Comprimento 4 + altura 2: 4 + 2 + 4 + 2 = 12. Use 📍.',oculto:true,forma:{tipo:'perimetro',valor:48}},
+   {i:'🟩',t:'Área 6',d:'Desenhe um retângulo que cubra 6 quadradinhos (área = 6). Multiplique comprimento por altura!',dica:'2 × 3 = 6: um retângulo de 2 casas por 3 casas.',oculto:true,forma:{tipo:'area',valor:96}},
+   {i:'🪞',t:'Simetria da casinha',d:'A casinha só tem o lado esquerdo. Desenhe o lado direito igual, como num espelho!',dica:'📍 (9, 3) com a ponta para cima, ✏️⬇️ e 📍 (13, 3), (13, 11), (9, 15).',oculto:true,pre:lin([9,15],[5,11],[5,3],[9,3]),alvo:lin([9,15],[5,11],[5,3],[9,3],[13,3],[13,11],[9,15])},
+   {i:'⚖️',t:'Ponto do meio',d:'Desenhe uma linha de (5, 3) até o ponto do meio do caminho para (25, 3). Qual é o x do meio?',dica:'O meio de 5 e 25 é (5 + 25) ÷ 2 = 15. Use ✏️⬇️ e 📍 (15, 3).',oculto:true,ok:()=>tracos.length>0&&tracos.every(g=>Math.abs(g[1]-3)<.3&&Math.abs(g[3]-3)<.3)&&Math.abs(Math.max(...tracos.map(g=>g[2]))-15)<.6},
+   {i:'✌️',t:'Dobro de 4',d:'Qual é o dobro de 4? Mostre a resposta no rosto do Dummy.',dica:'4 + 4 = 8. Use o bloco 🔢.',ok:()=>ultimoRosto()==='numero 8'}]}};
 let nivel=1,MISSOES=NIVEIS[1].missoes;
 let missao=-1,usouRosto=false,feitas=new Set(JSON.parse((()=>{try{return localStorage.getItem('lite-feitas')||'[]'}catch(e){return '[]'}})()));
 const chave=i=>nivel+'-'+i;   // missão feita = 'nível-índice'
@@ -428,9 +459,9 @@ function avaliar(m){
 function desenharMissoes(){$('#missoes').innerHTML='';MISSOES.forEach((m,i)=>{const b=document.createElement('button');b.className='missao'+(i===missao?' sel':'')+(feitas.has(chave(i))?' feita':'');
   b.title=m.d;b.innerHTML=`<span class="ic">${feitas.has(chave(i))?'✅':m.i}</span><b>${m.t}</b>`;b.onclick=()=>escolherMissao(i);$('#missoes').appendChild(b)})}
 function escolherMissao(i){missao=i;const m=MISSOES[i];LAB=m.lab?montarLab(m.lab):null;limparMesa();usouRosto=false;S.tool=m.tool||'caneta';atualizarFerr();
-  alvoTraco=m.alvo||m.guia||null;tampas=(m.tampa||[]).map(p=>({x:p[0],y:p[1]}));alvoTampa=m.alvoT||null;
+  alvoTraco=m.oculto?null:(m.alvo||m.guia||null);tampas=(m.tampa||[]).map(p=>({x:p[0],y:p[1]}));alvoTampa=m.alvoT||null;
   S.rosto='NEUTRO';desenharRosto();$('#res').className='res';$('#res').textContent=m.d+'  Aperte ▶.';falar(m.d);desenharMissoes();render()}
-function limparMesa(){chegouMeta=false;tracos=[];S.x=REPOUSO[0];S.y=REPOUSO[1];S.baixa=false;const m=MISSOES[missao];tampas=m&&m.tampa?m.tampa.map(p=>({x:p[0],y:p[1]})):[];render()}
+function limparMesa(){chegouMeta=false;const m=MISSOES[missao];tracos=m&&m.pre?m.pre.map(g=>g.slice()):[];S.x=REPOUSO[0];S.y=REPOUSO[1];S.baixa=false;tampas=m&&m.tampa?m.tampa.map(p=>({x:p[0],y:p[1]})):[];render()}
 function falar(t){try{if(!$('#voz').checked||!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[\u{1F000}-\u{1FFFF}☀-➿️⚠]/gu,''));u.lang='pt-BR';u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
 function atualizarFerr(){$('#ferr').textContent=S.tool==='caneta'?'Ponta: ✏️ caneta':'Ponta: 🧹 empurrador'}
 $('#btnFesta').onclick=()=>{ctxAudio();celebrar()};
@@ -445,7 +476,7 @@ async function executar(){
   const id=++atual;S.parar=false;$('#btnExec').disabled=true;$('#res').className='res';$('#res').textContent='Executando...';
   usouRosto=false;vistos=new Set();ordem=[];chegouMeta=false;let erro='',idx=0;ctxAudio();
   const real=usbEscritor?usbMandar(cmds.map(k=>k.c)):null;
-  for(const k of cmds){ws.highlightBlock(k.id);semParedes=idx++===0||k.c.startsWith('repouso');if(k.c.startsWith('rosto')){usouRosto=true;vistos.add(k.c.split(' ')[1])}if(/^(rosto|som) /.test(k.c))ordem.push(k.c.replace(/ (\w+)$/,x=>x.toUpperCase()));erro=await execSim(id,k.c);if(erro)break}
+  for(const k of cmds){ws.highlightBlock(k.id);semParedes=idx++===0||k.c.startsWith('repouso');if(k.c.startsWith('rosto')){usouRosto=true;vistos.add(k.c.split(' ')[1])}if(/^(rosto|som|numero) /.test(k.c))ordem.push(k.c);erro=await execSim(id,k.c);if(erro)break}
   semParedes=false;
   ws.highlightBlock(null);$('#btnExec').disabled=false;
   if(real)await real;
