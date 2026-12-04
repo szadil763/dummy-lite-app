@@ -18,38 +18,57 @@
   --bg:#0D1415; --panel:#152021; --fg:#E3EEEC; --muted:#92A9A9; --line:#2A3C3E; --accent:#3FC9C4; --accent-ink:#04201F; --warm:#FF7A3D; --good:#4CCB84; --bad:#FF7B7B; --mesa:#8C7049; color-scheme:dark}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{background:var(--bg);color:var(--fg);font:16px/1.5 var(--font);margin:0;padding:16px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
-.pag{max-width:1280px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
-h1{margin:0;font-size:clamp(24px,4vw,36px);line-height:1.15}
-.sub{margin:4px 0 0;color:var(--muted);max-width:60ch}
-.grade{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:14px;align-items:start}
-@media(max-width:900px){.grade{grid-template-columns:1fr}}
-.cartao{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;min-width:0}
-h3{margin:0;font-size:16px}
-#mesa{width:100%;height:auto;border-radius:8px;background:var(--mesa);touch-action:none;display:block}
-#blocos{height:480px;border-radius:8px;border:1px solid var(--line);overflow:hidden}
-.acoes{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.btn{font:inherit;font-size:26px;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:10px;padding:8px 18px;cursor:pointer;min-height:48px}
-.btn.principal{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.btn.pequeno{font-size:15px;padding:6px 12px;min-height:40px}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font:16px/1.4 var(--font);margin:0;display:flex;flex-direction:column;overflow:hidden}
+/* Layout parecido com o Scratch: barra no topo; à esquerda a paleta de blocos e a área de montagem; à direita o palco (a mesa) e os painéis */
+.topo{background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;gap:14px;padding:6px max(12px,env(safe-area-inset-right,0px)) 6px max(12px,env(safe-area-inset-left,0px));flex-wrap:wrap}
+.topo h1{margin:0;font-size:20px;white-space:nowrap}
+.niveis{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+.nivel{border:0;background:color-mix(in srgb,var(--accent-ink) 16%,transparent);color:var(--accent-ink);border-radius:999px;padding:5px 12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;display:flex;gap:6px;align-items:center}
+.nivel small{display:none}
+.nivel span{font-size:12px;font-weight:600;opacity:.85}
+.nivel.sel{background:var(--accent-ink);color:var(--accent)}
+.nivel.sel span{color:var(--accent)}
+.principal-area{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,34vw,470px);gap:10px;padding:10px max(12px,env(safe-area-inset-right,0px)) 10px max(12px,env(safe-area-inset-left,0px))}
+.esq,.dir{min-height:0;min-width:0}
+.esq{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.esq .cab{display:flex;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);font-weight:700;font-size:14px;color:var(--muted)}
+.esq .cab .esp{flex:1}
+#blocos{flex:1;min-height:0}
+.dir{display:flex;flex-direction:column;gap:10px;overflow-y:auto}
+.cartao{flex:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.palco{padding:0;overflow:hidden}
+.palco .barra{display:flex;gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--line)}
+.palco .barra .esp{flex:1}
+.palco .area{background:var(--mesa);display:flex;justify-content:center}
+#mesa{display:block;width:100%;height:min(46vh,560px);object-fit:contain;touch-action:none}
+h3{margin:0;font-size:15px}
+.btn{font:inherit;font-size:20px;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:8px;padding:4px 12px;cursor:pointer;min-height:40px;line-height:1}
+.btn.verde{background:var(--good);color:#fff;border-color:var(--good)}
+.btn.principal{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-size:16px;font-weight:700;padding:8px 14px}
+.btn.pequeno{font-size:14px;padding:6px 10px;min-height:36px}
 .btn:disabled{opacity:.5;cursor:default}
-.btn.on{outline:3px solid var(--accent)}
-.missoes{display:flex;flex-wrap:wrap;gap:8px}
-.niveis{display:flex;flex-wrap:wrap;gap:8px}.nivel{flex:1 1 150px;border:2px solid var(--line);background:var(--panel);color:var(--fg);border-radius:12px;padding:8px 10px;text-align:left;cursor:pointer;font:inherit;display:flex;flex-direction:column;gap:1px}
-.nivel b{font-size:17px}.nivel small{color:var(--muted);font-size:12px}.nivel span{font-size:12px;color:var(--accent);font-weight:700}.nivel.sel{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
-.missao{flex:1 1 130px;border:2px solid var(--line);background:var(--panel);color:var(--fg);border-radius:10px;padding:10px;text-align:center;cursor:pointer;font:inherit}
-.missao .ic{font-size:28px;display:block}
-.missao b{display:block;font-size:14px}
+.missoes{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.missao{flex:0 0 auto;border:2px solid var(--line);background:var(--panel);color:var(--fg);border-radius:10px;padding:4px 10px;cursor:pointer;font:inherit;font-size:13px;display:flex;gap:6px;align-items:center;white-space:nowrap}
+.missao .ic{font-size:18px}
+.missao b{font-weight:700}
 .missao.sel{border-color:var(--accent)}
 .missao.feita{border-color:var(--good);background:color-mix(in srgb,var(--good) 12%,var(--panel))}
-.res{min-height:3em;font-size:18px;margin:0}
+.res{min-height:1.3em;font-size:16px;margin:0}
 .res.ok{color:var(--good);font-weight:700}
 .dica{color:var(--muted);font-size:14px;margin:0}
 .rosto{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-#matriz{width:96px;height:96px;background:#10140f;border-radius:6px}
-pre{margin:0;padding:8px 10px;background:var(--bg);border:1px solid var(--line);border-radius:8px;font:13px/1.4 var(--mono);max-height:180px;overflow:auto}
+#matriz{width:72px;height:72px;background:#10140f;border-radius:6px}
+pre{margin:0;padding:8px 10px;background:var(--bg);border:1px solid var(--line);border-radius:8px;font:13px/1.4 var(--mono);max-height:160px;overflow:auto}
 details summary{cursor:pointer;color:var(--muted);font-size:14px}
 .linha{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+@media(max-width:860px){
+  html,body{height:auto}body{overflow:auto}
+  .principal-area{flex:none}
+  .principal-area{grid-template-columns:1fr;display:flex;flex-direction:column}
+  .dir{order:1;overflow:visible;flex:none}.esq{order:2;height:68vh;flex:none}
+  #mesa{height:38vh}
+}
 </style>
 <script src="vendor/blockly/blockly.min.js"></script>
 <script src="vendor/blockly/pt-br.js"></script>
@@ -63,17 +82,33 @@ if(typeof Blockly==='undefined'){
 </script>
 </head>
 <body>
-<div class="pag">
-  <div>
-    <h1>✏️ Dummy Lite</h1><button class="btn pequeno" id="btnInstalar" hidden>📲 Instalar o app</button>
-    <p class="sub">Monte o programa com blocos e veja o braço desenhar figuras ou empurrar tampinhas na mesa.</p>
-  </div>
-  <div class="niveis" id="niveis" aria-label="Níveis"></div>
-  <div class="missoes" id="missoes"></div>
-  <p class="res" id="res" aria-live="polite"></p>
-  <div class="grade">
+<header class="topo">
+  <h1>✏️ Dummy Lite</h1>
+  <nav class="niveis" id="niveis" aria-label="Níveis"></nav>
+  <button class="btn pequeno" id="btnInstalar" hidden>📲 Instalar o app</button>
+</header>
+<main class="principal-area">
+  <section class="esq" aria-label="Blocos">
+    <div class="cab"><span>🧩 Blocos</span><span class="esp"></span>
+      <button class="btn pequeno" id="btnZerar" title="Recomeçar os blocos">🗑️ Recomeçar</button></div>
+    <div id="blocos"></div>
+  </section>
+  <aside class="dir">
+    <div class="cartao palco">
+      <div class="barra">
+        <button class="btn verde" id="btnExec" title="Executar">▶</button>
+        <button class="btn" id="btnParar" title="Parar">⏹</button>
+        <span class="esp"></span>
+        <button class="btn pequeno" id="btnLimpar" title="Apagar o desenho">🧽 Limpar</button>
+      </div>
+      <div class="area"><canvas id="mesa" width="600" height="660" aria-label="Mesa vista de cima, com o braço e a folha quadriculada"></canvas></div>
+    </div>
     <div class="cartao">
-      <canvas id="mesa" width="600" height="660" aria-label="Mesa vista de cima, com o braço e a folha quadriculada"></canvas>
+      <h3>🎯 Missão</h3>
+      <div class="missoes" id="missoes"></div>
+      <p class="res" id="res" aria-live="polite"></p>
+    </div>
+    <div class="cartao">
       <div class="rosto"><canvas id="matriz" width="96" height="96" aria-label="Rosto do Dummy Lite"></canvas>
         <div class="linha">
           <button class="btn pequeno" id="ferr" title="Troca a ponta do braço">Ponta: ✏️ caneta</button>
@@ -83,14 +118,7 @@ if(typeof Blockly==='undefined'){
       </div>
     </div>
     <div class="cartao">
-      <div id="blocos"></div>
-      <div class="acoes">
-        <button class="btn principal" id="btnExec" title="Executar">▶</button>
-        <button class="btn" id="btnParar" title="Parar">⏹</button>
-        <button class="btn" id="btnLimpar" title="Apagar o desenho">🧽</button>
-        <button class="btn" id="btnZerar" title="Recomeçar os blocos">🗑️</button>
-      </div>
-      <div class="acoes" id="enviar">
+      <div class="linha" id="enviar">
         <label class="dica">Grupo <select id="grupo" class="btn pequeno"></select></label>
         <button class="btn principal" id="btnEnviar" title="Enviar o programa do grupo para o Dummy Lite">📤 Enviar ao Dummy</button>
       </div>
@@ -108,8 +136,8 @@ if(typeof Blockly==='undefined'){
         <p class="dica" id="estadoReal">USB: Chrome ou Edge no computador. Wi-Fi: entre na rede "DummyLite" e abra http://192.168.4.1. Em sala: cada grupo envia UM programa; troque a folha e aperte INICIAR (botão do braço ou aqui) para cada grupo.</p>
       </details>
     </div>
-  </div>
-</div>
+  </aside>
+</main>
 <script>
 const $=s=>document.querySelector(s);
 // ===== Medidas: as mesmas de firmware/braco_lite (braco_lite.ino e cinematica_plana.h). Mudou lá? Mude aqui. =====
@@ -218,7 +246,11 @@ function definirBlocos(){
     {type:'l_quadrado',message0:'⬜ quadrado de lado %1 casas',args0:[{type:'field_dropdown',name:'N',options:[1,2,3,4].map(n=>[''+n,''+n])}],...st,colour:cor.ponta,tooltip:'Desenhar um quadrado a partir do ponto onde está'},
     {type:'l_repetir_n',message0:'🔁 repetir %1 vezes',args0:[{type:'field_number',name:'N',value:3,min:2,max:12,precision:1}],message1:'%1',args1:[{type:'input_statement',name:'FAZER'}],...st,colour:cor.ctl,tooltip:'Repetir o que está dentro'},
     {type:'l_repetir',message0:'🔁 %1 ×',args0:[{type:'field_dropdown',name:'N',options:[2,3,4,5,6].map(n=>[''+n,''+n])}],message1:'%1',args1:[{type:'input_statement',name:'FAZER'}],...st,colour:cor.ctl,tooltip:'Repetir'}])}
-const toolboxDe=lista=>({kind:'flyoutToolbox',contents:lista.map(t=>({kind:'block',type:t,gap:6}))});
+// Paleta em categorias (como no Scratch): só aparecem as categorias que têm blocos no nível.
+const CATEGORIAS=[['Mover','#4C97FF',['l_andar','l_ir','l_frente','l_tras','l_esq','l_dir','l_ne','l_se','l_so','l_no']],
+  ['Caneta','#3DB54A',['l_descer','l_subir','l_circulo','l_quadrado']],['Rosto','#9966FF',['l_rosto']],['Repetir','#FF9F1A',['l_repetir','l_repetir_n']]];
+const toolboxDe=lista=>({kind:'categoryToolbox',contents:CATEGORIAS.map(([nome,colour,ts])=>({kind:'category',name:nome,colour,contents:ts.filter(t=>lista.includes(t)).map(t=>({kind:'block',type:t,gap:6}))})).filter(c=>c.contents.length)});
+function abrirPaleta(){try{const tb=ws.getToolbox();tb.getFlyout().autoClose=false;tb.selectItemByPosition(0)}catch(e){}}   // a paleta fica aberta, sem fechar ao clicar fora
 const PROG_INICIAL={blocks:{languageVersion:0,blocks:[{type:'l_inicio',x:20,y:16,deletable:false,next:{block:{type:'l_rosto',fields:{R:'FELIZ'}}}}]}};
 const DIR={l_esq:[-1,0],l_dir:[1,0],l_frente:[0,1],l_tras:[0,-1],l_ne:[1,1],l_se:[1,-1],l_so:[-1,-1],l_no:[-1,1]};
 // Blocos -> linhas de texto. Devolve {cmds:[{c,id}], aviso}
@@ -297,7 +329,7 @@ function avaliar(m){
   if(m.alvoT)return Math.hypot(tampas[0].x-m.alvoT[0],tampas[0].y-m.alvoT[1])<2;
   return false}
 function desenharMissoes(){$('#missoes').innerHTML='';MISSOES.forEach((m,i)=>{const b=document.createElement('button');b.className='missao'+(i===missao?' sel':'')+(feitas.has(chave(i))?' feita':'');
-  b.innerHTML=`<span class="ic">${feitas.has(chave(i))?'✅':m.i}</span><b>${m.t}</b>`;b.onclick=()=>escolherMissao(i);$('#missoes').appendChild(b)})}
+  b.title=m.d;b.innerHTML=`<span class="ic">${feitas.has(chave(i))?'✅':m.i}</span><b>${m.t}</b>`;b.onclick=()=>escolherMissao(i);$('#missoes').appendChild(b)})}
 function escolherMissao(i){missao=i;const m=MISSOES[i];limparMesa();usouRosto=false;S.tool=m.tool||'caneta';atualizarFerr();
   alvoTraco=m.alvo||null;tampas=(m.tampa||[]).map(p=>({x:p[0],y:p[1]}));alvoTampa=m.alvoT||null;
   S.rosto='NEUTRO';desenharRosto();$('#res').className='res';$('#res').textContent=m.d+'  Aperte ▶.';falar(m.d);desenharMissoes();render()}
@@ -371,12 +403,12 @@ $('#btnParaReal').onclick=async()=>{if(usbEscritor)usbEscritor.write('parar\n');
 const PARAMS=new URLSearchParams(location.search);
 function barraNiveis(){const b=$('#niveis');b.innerHTML='';
   Object.keys(NIVEIS).forEach(k=>{const n=NIVEIS[k],feitasN=n.missoes.filter((_,i)=>feitas.has(k+'-'+i)).length,el=document.createElement('button');
-    el.className='nivel'+(+k===nivel?' sel':'');el.innerHTML=`<b>${n.nome}</b><small>${n.desc}</small><span>${feitasN}/${n.missoes.length} ✅</span>`;el.onclick=()=>mudarNivel(+k);b.appendChild(el)})}
+    el.className='nivel'+(+k===nivel?' sel':'');el.title=n.desc;el.innerHTML=`<b>${n.nome}</b><span>${feitasN}/${n.missoes.length} ✅</span>`;el.onclick=()=>mudarNivel(+k);b.appendChild(el)})}
 function mudarNivel(k,missaoInicial){
   if(ws)salvar();
   nivel=k;MISSOES=NIVEIS[k].missoes;missao=-1;alvoTraco=null;alvoTampa=null;tracos=[];tampas=[];S.x=REPOUSO[0];S.y=REPOUSO[1];S.baixa=false;S.tool='caneta';atualizarFerr();
   try{localStorage.setItem('lite-nivel',k)}catch(e){}
-  if(ws){ws.updateToolbox(toolboxDe(NIVEIS[k].blocos));let est=PROG_INICIAL;try{const g=localStorage.getItem('lite-blocos-'+k);if(g)est=JSON.parse(g)}catch(e){}
+  if(ws){ws.updateToolbox(toolboxDe(NIVEIS[k].blocos));abrirPaleta();let est=PROG_INICIAL;try{const g=localStorage.getItem('lite-blocos-'+k);if(g)est=JSON.parse(g)}catch(e){}
     try{Blockly.serialization.workspaces.load(est,ws)}catch(e){Blockly.serialization.workspaces.load(PROG_INICIAL,ws)}
     if(!ws.getTopBlocks(false).some(b=>b.type==='l_inicio'))Blockly.serialization.workspaces.load(PROG_INICIAL,ws);mostrarComandos()}
   $('#res').className='res';$('#res').textContent='';barraNiveis();desenharMissoes();render();
@@ -395,11 +427,12 @@ function iniciar(){
   if(!window.Blockly){$('#blocos').innerHTML='<p class="dica" style="padding:14px">Não consegui carregar os blocos (Blockly). Recarregue a página.</p>';render();desenharRosto();desenharMissoes();return}
   definirBlocos();
   ws=Blockly.inject('blocos',{toolbox:toolboxDe(NIVEIS[nivel].blocos),renderer:'zelos',theme:Blockly.Themes.Zelos,trashcan:true,sounds:false,media:(window.BLOCKLY_MEDIA||'vendor/blockly/media/'),
-    zoom:{controls:false,wheel:false,startScale:1.3},move:{scrollbars:true,drag:true,wheel:true},grid:{spacing:24,length:2,colour:'#c5d0d2',snap:true}});
+    zoom:{controls:false,wheel:false,startScale:1.1},move:{scrollbars:true,drag:true,wheel:true},grid:{spacing:24,length:2,colour:'#c5d0d2',snap:true}});
   let est=PROG_INICIAL;try{const g=localStorage.getItem('lite-blocos-'+nivel);if(g)est=JSON.parse(g)}catch(e){}
   try{Blockly.serialization.workspaces.load(est,ws)}catch(e){Blockly.serialization.workspaces.load(PROG_INICIAL,ws)}
   if(!ws.getTopBlocks(false).some(b=>b.type==='l_inicio'))Blockly.serialization.workspaces.load(PROG_INICIAL,ws);
   ws.addChangeListener(e=>{if(e.isUiEvent)return;mostrarComandos();salvar()});
+  abrirPaleta();new ResizeObserver(()=>Blockly.svgResize(ws)).observe($('#blocos'));
   mostrarComandos();barraNiveis();desenharMissoes();desenharRosto();render();
   if(PARAMS.has('missao')&&MISSOES[+PARAMS.get('missao')])escolherMissao(+PARAMS.get('missao'))}   // ?nivel=2&missao=1 abre a tarefa
 iniciar();
