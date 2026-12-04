@@ -63,6 +63,7 @@ pre{margin:0;padding:8px 10px;background:var(--bg);border:1px solid var(--line);
 details summary{cursor:pointer;color:var(--muted);font-size:14px}
 .linha{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .opcoes{padding:6px 10px 8px}
+@media(max-width:620px){.niveis{flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto}.nivel{flex:0 0 auto}}
 @media(max-width:860px){
   html,body{height:auto}body{overflow:auto}
   .principal-area{flex:none}
@@ -215,6 +216,7 @@ function vertices(segs){   // junta os passinhos em retas; devolve os lados {x0,
   v.forEach(a=>a.len=Math.hypot(a.x1-a.x0,a.y1-a.y0));return v}
 const retos=v=>v.every((a,i)=>Math.abs(a.u[0]*v[(i+1)%v.length].u[0]+a.u[1]*v[(i+1)%v.length].u[1])<.06);
 function formaOk(f){const v=vertices(tracos);if(!v)return false;
+  if(f.tipo==='lados'){if(v.length!==3)return false;const a=v.map(x=>x.len).sort((p,q)=>p-q);return a.every((x,k)=>Math.abs(x-f.valor[k])<1)}
   if(f.tipo==='triangulo')return v.length===3&&v.every(a=>a.len>=7.5);
   if(v.length!==4||!retos(v)||Math.abs(v[0].len-v[2].len)>.7||Math.abs(v[1].len-v[3].len)>.7)return false;
   if(f.tipo==='quadrado')return Math.abs(v[0].len-v[1].len)<.7&&Math.abs(v[0].len-f.lado)<.7;
@@ -225,8 +227,9 @@ function formaOk(f){const v=vertices(tracos);if(!v)return false;
 function descreverFigura(f){const v=vertices(tracos);
   if(!tracos.length)return 'Você ainda não desenhou nada: baixe a ponta (✏️⬇️).';
   if(!v)return 'A figura precisa ficar fechada, feita sem levantar a ponta, voltando ao ponto de onde saiu.';
-  const nome={triangulo:'triângulo',quadrado:'quadrado',retangulo:'retângulo',perimetro:'retângulo',area:'retângulo'}[f.tipo],n=f.tipo==='triangulo'?3:4;
+  const nome={triangulo:'triângulo',quadrado:'quadrado',retangulo:'retângulo',perimetro:'retângulo',area:'retângulo',lados:'triângulo'}[f.tipo],n=(f.tipo==='triangulo'||f.tipo==='lados')?3:4;
   if(v.length!==n)return `Seu desenho tem ${v.length} lados e o ${nome} tem ${n}.`;
+  if(f.tipo==='lados')return `Os lados do seu triângulo medem ${v.map(x=>Math.round(x.len/4*10)/10).join(', ')} casas.`;
   if(f.tipo==='perimetro')return `Seu retângulo dá a volta em ${Math.round(2*(v[0].len+v[1].len)/4)} casas e o pedido é ${f.valor/4}. Some os 4 lados!`;
   if(f.tipo==='area')return `Seu retângulo cobre ${Math.round(v[0].len*v[1].len/16*10)/10} quadradinhos e o pedido é ${f.valor/16}. Multiplique comprimento por altura!`;
   return f.tipo==='triangulo'?'O triângulo precisa de lados com pelo menos 2 casas.':'Os lados não têm o tamanho pedido.'}
@@ -380,7 +383,7 @@ function cobre(alvo,desenhado){   // cada ponto do alvo (a cada 0,5 cm) tem um t
   desenhado.forEach(s=>total+=Math.hypot(s[2]-s[0],s[3]-s[1]));return total<=comp*1.35}
 const SETAS4=['l_frente','l_tras','l_esq','l_dir'],DIAG=['l_ne','l_se','l_so','l_no'];
 const NIVEIS={
- 1:{nome:'1º ano',desc:'Setas e a ponta',blocos:[...SETAS4,'l_descer','l_subir','l_rosto','l_som','l_numero'],missoes:[
+ 1:{nome:'Nível 1',desc:'Setas, ponta, rosto e labirintos',blocos:[...SETAS4,'l_descer','l_subir','l_rosto','l_som','l_numero'],missoes:[
    {i:'😀',t:'Rosto',d:'Faça o Dummy Lite sorrir.',dica:'Use o bloco 🙂 e escolha 😀.',ok:()=>S.rosto==='FELIZ'&&usouRosto},
    {i:'➖',t:'Linha',d:'Desenhe uma linha reta de três casas.',dica:'Primeiro ✏️⬇️, depois ➡️ ➡️ ➡️.',alvo:lin([5,3],[17,3])},
    {i:'🔠',t:'Letra L',d:'Desenhe a letra L. Ande para cima sem desenhar, depois desça desenhando.',dica:'⬆️ ⬆️ ⬆️ (sem desenhar), ✏️⬇️, ⬇️ ⬇️ ⬇️, ➡️ ➡️.',alvo:lin([5,15],[5,3],[13,3])},
@@ -400,7 +403,7 @@ const NIVEIS={
    {i:'🍦',t:'Emoji: sorvete',d:'O sorvete do Dummy caiu no chão! 🍦 Mostre como ele fica.',dica:'Bloco 🙂 com o rosto 😢 triste.',ok:()=>ultimoRosto()==='rosto TRISTE'},
    {i:'😮',t:'Emoji: susto',d:'Um barulho forte! Que susto! Mostre o rosto do Dummy.',dica:'Bloco 🙂 com o rosto 😮 surpreso.',ok:()=>ultimoRosto()==='rosto SURPRESO'},
    {i:'5️⃣',t:'Número 5',d:'Mostre o número 5 no rosto do Dummy.',dica:'Bloco 🔢 e escolha o 5.',ok:()=>ultimoRosto()==='numero 5'}]},
- 2:{nome:'2º ano',desc:'Diagonais, repetir e círculo',blocos:[...SETAS4,...DIAG,'l_descer','l_subir','l_circulo','l_rosto','l_som','l_numero','l_repetir'],missoes:[
+ 2:{nome:'Nível 2',desc:'Diagonais, repetir e círculo',blocos:[...SETAS4,...DIAG,'l_descer','l_subir','l_circulo','l_rosto','l_som','l_numero','l_repetir'],missoes:[
    {i:'▭',t:'Retângulo',d:'Desenhe um retângulo: 4 casas de um lado e 2 do outro. Pode deitar ou em pé, e girar para qualquer lado.',dica:'Use 🔁 para não repetir tanto.',guia:lin([5,3],[21,3],[21,11],[5,11],[5,3]),forma:{tipo:'retangulo',menor:8,maior:16}},
    {i:'📐',t:'Triângulo',d:'Desenhe um triângulo: 3 lados e 3 cantos, sem levantar a ponta. Pode ser de qualquer jeito e girar para os dois lados, o tracejado é só uma ideia.',dica:'➡️ ➡️ ➡️, depois ↖️ ↖️ ↖️ e ⬇️ ⬇️ ⬇️. Cada lado com pelo menos 2 casas.',guia:lin([5,3],[17,3],[5,15],[5,3]),forma:{tipo:'triangulo'}},
    {i:'🪜',t:'Escada',d:'Desenhe uma escada com três degraus. Use o bloco de repetir!',dica:'🔁 3 × ( ➡️ ⬆️ ).',alvo:lin([5,3],[9,3],[9,7],[13,7],[13,11],[17,11],[17,15])},
@@ -415,7 +418,7 @@ const NIVEIS={
    {i:'📖',t:'História de 3 rostos',d:'Conte uma história: acordei feliz 😀, levei um susto 😮 e fiquei triste 😢. Mostre os 3 rostos, nessa ordem.',dica:'Três blocos 🙂: feliz, surpreso, triste.',ok:()=>subseq(['rosto FELIZ','rosto SURPRESO','rosto TRISTE'])},
    {i:'🎵',t:'Rosto e som combinam',d:'Mostre 😢 com o som triste e depois 😀 com o som feliz.',dica:'🙂 triste, 🔊 triste, 🙂 feliz, 🔊 feliz.',ok:()=>subseq(['rosto TRISTE','som TRISTE','rosto FELIZ','som FELIZ'])},
    {i:'😴',t:'Dormir e acordar',d:'O Dummy está com sono 😴 e depois acorda feliz 😀. Mostre os dois rostos.',dica:'🙂 sono e depois 🙂 feliz.',ok:()=>subseq(['rosto SONO','rosto FELIZ'])}]},
- 3:{nome:'3º ano',desc:'Andar várias casas e contar repetições',blocos:['l_andar','l_descer','l_subir','l_circulo','l_rosto','l_som','l_numero','l_repetir_n'],missoes:[
+ 3:{nome:'Nível 3',desc:'Andar várias casas e contar repetições',blocos:['l_andar','l_descer','l_subir','l_circulo','l_rosto','l_som','l_numero','l_repetir_n'],missoes:[
    {i:'⬜',t:'Quadrado em 4 blocos',d:'Desenhe um quadrado de 3 casas usando só 4 blocos de andar.',dica:'🚶 ➡️ 3, 🚶 ⬆️ 3, 🚶 ⬅️ 3, 🚶 ⬇️ 3 (com a ponta para baixo).',guia:lin([5,3],[17,3],[17,15],[5,15],[5,3]),forma:{tipo:'quadrado',lado:12},maxBlocos:6},
    {i:'⚡',t:'Zigue-zague',d:'Desenhe um zigue-zague de 4 pontas: sobe na diagonal e desce, 2 vezes.',dica:'🔁 repetir 2 vezes ( 🚶 ↗️ 1, 🚶 ↘️ 1 ).',alvo:lin([5,3],[9,7],[13,3],[17,7],[21,3])},
    {i:'🔲',t:'Quadrado no meio',d:'Desenhe um quadrado de 2 casas começando no meio da folha, no ponto (9, 7).',dica:'Ande sem desenhar até o ponto, depois ✏️⬇️ e 4 lados de 2 casas.',alvo:lin([9,7],[17,7],[17,15],[9,15],[9,7])},
@@ -429,7 +432,7 @@ const NIVEIS={
    {i:'6️⃣',t:'3 × 2 no rosto',d:'Quanto é 3 × 2? Mostre a resposta no rosto do Dummy.',dica:'3 × 2 = 6. Use o bloco 🔢.',ok:()=>ultimoRosto()==='numero 6'},
    {i:'🚀',t:'Contagem regressiva',d:'Faça a contagem regressiva 3, 2, 1 no rosto do Dummy e termine com um rosto feliz 😀.',dica:'🔢 3, 🔢 2, 🔢 1 e depois 🙂 feliz.',ok:()=>subseq(['numero 3','numero 2','numero 1','rosto FELIZ'])},
    {i:'🔔',t:'Festa de bips',d:'Faça o Dummy dar 3 bips usando só 2 blocos. Dica de matemática: 3 × 1 bip!',dica:'🔁 repetir 3 vezes com um bloco 🔊 bip dentro.',maxBlocos:2,ok:()=>ordem.filter(c=>c==='som BIP').length===3}]},
- 4:{nome:'4º e 5º ano',desc:'Coordenadas, quadrados e repetições',blocos:['l_ir','l_andar','l_quadrado','l_repetir_n','l_descer','l_subir','l_circulo','l_rosto','l_som','l_numero'],missoes:[
+ 4:{nome:'Nível 4',desc:'Coordenadas, quadrados e pontos',blocos:['l_ir','l_andar','l_quadrado','l_repetir_n','l_descer','l_subir','l_circulo','l_rosto','l_som','l_numero'],missoes:[
    {i:'📍',t:'Borda da folha',d:'Desenhe um retângulo pelos 4 cantos da área quadriculada: (5, 3), (25, 3), (25, 19) e (5, 19).',dica:'✏️⬇️ e depois 📍 com cada ponto. Não esqueça de voltar ao (5, 3).',alvo:lin([5,3],[25,3],[25,19],[5,19],[5,3])},
    {i:'🔺',t:'Triângulo por pontos',d:'Desenhe o triângulo de vértices (5, 3), (17, 3) e (11, 15).',dica:'✏️⬇️ e 📍 (17, 3), 📍 (11, 15), 📍 (5, 3).',alvo:lin([5,3],[17,3],[11,15],[5,3])},
    {i:'⬜',t:'Quadrado de lado 3',d:'Use o bloco do quadrado para desenhar um quadrado de lado 3 casas.',dica:'⬜ quadrado de lado 3 casas (ele desce a ponta sozinho).',guia:lin([5,3],[17,3],[17,15],[5,15],[5,3]),forma:{tipo:'quadrado',lado:12}},
@@ -437,12 +440,16 @@ const NIVEIS={
    {i:'🧭',t:'Labirinto por pontos',d:'Chegue na ⭐ usando só o bloco 📍, um para cada curva do caminho.',dica:'📍 (25, 3), (25, 11), (9, 11), (9, 19), (21, 19).',maxBlocos:6,lab:{estradas:[[[0,0],[5,0],[5,2],[1,2],[1,4],[4,4]],[[3,0],[3,1]],[[5,2],[5,4]]],meta:[4,4]}},
    {i:'💎',t:'Losango por pontos',d:'Desenhe um losango pelos pontos (13, 3), (21, 11), (13, 19) e (5, 11).',dica:'📍 (13, 3) com a ponta para cima, ✏️⬇️ e 📍 em cada ponto, voltando ao (13, 3).',alvo:lin([13,3],[21,11],[13,19],[5,11],[13,3])},
    {i:'🪁',t:'Pipa',d:'Desenhe uma pipa pelos pontos (13, 3), (21, 7), (13, 19) e (5, 7).',dica:'📍 (13, 3) sem desenhar, ✏️⬇️ e depois 📍 (21, 7), (13, 19), (5, 7), (13, 3).',alvo:lin([13,3],[21,7],[13,19],[5,7],[13,3])},
-   {i:'🔳',t:'Três quadrados',d:'Desenhe três quadrados no mesmo canto: de lado 1, de lado 2 e de lado 3 casas.',dica:'✏️⬇️ e depois ⬜ 1, ⬜ 2 e ⬜ 3.',alvo:lin([5,3],[9,3],[9,7],[5,7],[5,3]).concat(lin([5,3],[13,3],[13,11],[5,11],[5,3]),lin([5,3],[17,3],[17,15],[5,15],[5,3])),maxBlocos:4},
+   {i:'🔳',t:'Três quadrados',d:'Desenhe três quadrados no mesmo canto: de lado 1, de lado 2 e de lado 3 casas.',dica:'✏️⬇️ e depois ⬜ 1, ⬜ 2 e ⬜ 3.',alvo:lin([5,3],[9,3],[9,7],[5,7],[5,3]).concat(lin([5,3],[13,3],[13,11],[5,11],[5,3]),lin([5,3],[17,3],[17,15],[5,15],[5,3])),maxBlocos:4}]},
+ 5:{nome:'Nível 5',desc:'Matemática com figuras: perímetro, área e simetria',blocos:['l_ir','l_andar','l_quadrado','l_repetir_n','l_descer','l_subir','l_circulo','l_rosto','l_som','l_numero'],missoes:[
    {i:'📏',t:'Perímetro 12',d:'Desenhe um retângulo cuja volta (perímetro) mede 12 casas. Dica: os 4 lados somam 12.',dica:'Comprimento 4 + altura 2: 4 + 2 + 4 + 2 = 12. Use 📍.',oculto:true,forma:{tipo:'perimetro',valor:48}},
    {i:'🟩',t:'Área 6',d:'Desenhe um retângulo que cubra 6 quadradinhos (área = 6). Multiplique comprimento por altura!',dica:'2 × 3 = 6: um retângulo de 2 casas por 3 casas.',oculto:true,forma:{tipo:'area',valor:96}},
    {i:'🪞',t:'Simetria da casinha',d:'A casinha só tem o lado esquerdo. Desenhe o lado direito igual, como num espelho!',dica:'📍 (9, 3) com a ponta para cima, ✏️⬇️ e 📍 (13, 3), (13, 11), (9, 15).',oculto:true,pre:lin([9,15],[5,11],[5,3],[9,3]),alvo:lin([9,15],[5,11],[5,3],[9,3],[13,3],[13,11],[9,15])},
    {i:'⚖️',t:'Ponto do meio',d:'Desenhe uma linha de (5, 3) até o ponto do meio do caminho para (25, 3). Qual é o x do meio?',dica:'O meio de 5 e 25 é (5 + 25) ÷ 2 = 15. Use ✏️⬇️ e 📍 (15, 3).',oculto:true,ok:()=>tracos.length>0&&tracos.every(g=>Math.abs(g[1]-3)<.3&&Math.abs(g[3]-3)<.3)&&Math.abs(Math.max(...tracos.map(g=>g[2]))-15)<.6},
-   {i:'✌️',t:'Dobro de 4',d:'Qual é o dobro de 4? Mostre a resposta no rosto do Dummy.',dica:'4 + 4 = 8. Use o bloco 🔢.',ok:()=>ultimoRosto()==='numero 8'}]}};
+   {i:'✌️',t:'Dobro de 4',d:'Qual é o dobro de 4? Mostre a resposta no rosto do Dummy.',dica:'4 + 4 = 8. Use o bloco 🔢.',ok:()=>ultimoRosto()==='numero 8'},
+   {i:'🟦',t:'Área do quadrado 4',d:'Desenhe um quadrado que cubra 4 quadradinhos (área = 4). Quanto mede o lado? Lado × lado = 4!',dica:'2 × 2 = 4: um quadrado de lado 2 casas. Use ⬜.',oculto:true,forma:{tipo:'quadrado',lado:8}},
+   {i:'📐',t:'Triângulo 3-4-5',d:'Desenhe um triângulo com lados de 3, 4 e 5 casas. Ele tem um ângulo reto (de 90°)!',dica:'Comece em (5, 3): ✏️⬇️ e 📍 (17, 3) [3 casas], 📍 (5, 19) [o lado de 5], 📍 (5, 3) [4 casas].',oculto:true,forma:{tipo:'lados',valor:[12,16,20]}},
+   {i:'🧭',t:'Labirinto grande',d:'Um labirinto com muitas curvas! Chegue na ⭐ com no máximo 7 blocos, usando só o bloco 📍.',dica:'📍 (5, 15), (13, 15), (13, 7), (21, 7), (21, 19), (25, 19).',maxBlocos:7,lab:{estradas:[[[0,0],[0,3],[2,3],[2,1],[4,1],[4,4],[5,4]],[[0,1],[1,1]],[[2,3],[2,4]],[[4,2],[5,2]]],meta:[5,4]}}]}};
 let nivel=1,MISSOES=NIVEIS[1].missoes;
 let missao=-1,usouRosto=false,feitas=new Set(JSON.parse((()=>{try{return localStorage.getItem('lite-feitas')||'[]'}catch(e){return '[]'}})()));
 const chave=i=>nivel+'-'+i;   // missão feita = 'nível-índice'
@@ -555,8 +562,8 @@ $('#btnInstalar').onclick=async()=>{if(!convite)return;convite.prompt();await co
 
 // ===== Início =====
 function iniciar(){
-  try{nivel=Math.min(4,Math.max(1,+localStorage.getItem('lite-nivel')||1))}catch(e){}
-  if(PARAMS.get('nivel'))nivel=Math.min(4,Math.max(1,+PARAMS.get('nivel')||1));   // ?nivel=2 abre direto no nível (link de tarefa do professor)
+  try{nivel=Math.min(5,Math.max(1,+localStorage.getItem('lite-nivel')||1))}catch(e){}
+  if(PARAMS.get('nivel'))nivel=Math.min(5,Math.max(1,+PARAMS.get('nivel')||1));   // ?nivel=2 abre direto no nível (link de tarefa do professor)
   MISSOES=NIVEIS[nivel].missoes;if(PARAMS.has('travar'))$('#niveis').hidden=true;      // &travar esconde a trilha: o aluno fica só no nível do link
   if(!window.Blockly){$('#blocos').innerHTML='<p class="dica" style="padding:14px">Não consegui carregar os blocos (Blockly). Recarregue a página.</p>';render();desenharRosto();desenharMissoes();return}
   definirBlocos();
