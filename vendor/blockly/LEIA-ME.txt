@@ -1,0 +1,2 @@
+Blockly 10.4.3 (https://github.com/google/blockly), licença Apache-2.0, copyright Google LLC.
+Cópia local para o app funcionar offline. Para trocar a versão: troque os arquivos desta pasta, VERSAO em lite/sw.js e lite/gerar_pagina.py.

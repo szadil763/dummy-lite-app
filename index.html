@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0C7C7E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone-192.png">
+<link rel="apple-touch-icon" href="icones/icone-192.png">
+<title>Dummy Lite: desenhar e empurrar</title>
+<style>
+:root{
+  --bg:#EEF2F3; --panel:#FFFFFF; --fg:#14211F; --muted:#506466; --line:#D2DCDD;
+  --accent:#0C7C7E; --accent-ink:#FFFFFF; --warm:#D94A07; --good:#1B8A4B; --bad:#C23B3B; --mesa:#C9A878;
+  --font:'Segoe UI',system-ui,-apple-system,Roboto,sans-serif; --mono:ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0D1415; --panel:#152021; --fg:#E3EEEC; --muted:#92A9A9; --line:#2A3C3E; --accent:#3FC9C4; --accent-ink:#04201F; --warm:#FF7A3D; --good:#4CCB84; --bad:#FF7B7B; --mesa:#8C7049; color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 var(--font);margin:0;padding:16px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
+.pag{max-width:1280px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1{margin:0;font-size:clamp(24px,4vw,36px);line-height:1.15}
+.sub{margin:4px 0 0;color:var(--muted);max-width:60ch}
+.grade{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:14px;align-items:start}
+@media(max-width:900px){.grade{grid-template-columns:1fr}}
+.cartao{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;min-width:0}
+h3{margin:0;font-size:16px}
+#mesa{width:100%;height:auto;border-radius:8px;background:var(--mesa);touch-action:none;display:block}
+#blocos{height:480px;border-radius:8px;border:1px solid var(--line);overflow:hidden}
+.acoes{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{font:inherit;font-size:26px;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:10px;padding:8px 18px;cursor:pointer;min-height:48px}
+.btn.principal{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.pequeno{font-size:15px;padding:6px 12px;min-height:40px}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.on{outline:3px solid var(--accent)}
+.missoes{display:flex;flex-wrap:wrap;gap:8px}
+.niveis{display:flex;flex-wrap:wrap;gap:8px}.nivel{flex:1 1 150px;border:2px solid var(--line);background:var(--panel);color:var(--fg);border-radius:12px;padding:8px 10px;text-align:left;cursor:pointer;font:inherit;display:flex;flex-direction:column;gap:1px}
+.nivel b{font-size:17px}.nivel small{color:var(--muted);font-size:12px}.nivel span{font-size:12px;color:var(--accent);font-weight:700}.nivel.sel{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
+.missao{flex:1 1 130px;border:2px solid var(--line);background:var(--panel);color:var(--fg);border-radius:10px;padding:10px;text-align:center;cursor:pointer;font:inherit}
+.missao .ic{font-size:28px;display:block}
+.missao b{display:block;font-size:14px}
+.missao.sel{border-color:var(--accent)}
+.missao.feita{border-color:var(--good);background:color-mix(in srgb,var(--good) 12%,var(--panel))}
+.res{min-height:3em;font-size:18px;margin:0}
+.res.ok{color:var(--good);font-weight:700}
+.dica{color:var(--muted);font-size:14px;margin:0}
+.rosto{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#matriz{width:96px;height:96px;background:#10140f;border-radius:6px}
+pre{margin:0;padding:8px 10px;background:var(--bg);border:1px solid var(--line);border-radius:8px;font:13px/1.4 var(--mono);max-height:180px;overflow:auto}
+details summary{cursor:pointer;color:var(--muted);font-size:14px}
+.linha{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+</style>
+<script src="vendor/blockly/blockly.min.js"></script>
+<script src="vendor/blockly/pt-br.js"></script>
+<script>
+// Plano B: se a pasta vendor/ não veio junto (arquivo aberto sozinho), busca o Blockly na internet.
+if(typeof Blockly==='undefined'){
+  document.write('<script src="https://cdn.jsdelivr.net/npm/blockly@10.4.3/blockly.min.js"><\/script>');
+  document.write('<script src="https://cdn.jsdelivr.net/npm/blockly@10.4.3/msg/pt-br.js"><\/script>');
+  window.BLOCKLY_MEDIA='https://cdn.jsdelivr.net/npm/blockly@10.4.3/media/';
+}
+</script>
+</head>
+<body>
+<div class="pag">
+  <div>
+    <h1>✏️ Dummy Lite</h1><button class="btn pequeno" id="btnInstalar" hidden>📲 Instalar o app</button>
+    <p class="sub">Monte o programa com blocos e veja o braço desenhar figuras ou empurrar tampinhas na mesa.</p>
+  </div>
+  <div class="niveis" id="niveis" aria-label="Níveis"></div>
+  <div class="missoes" id="missoes"></div>
+  <p class="res" id="res" aria-live="polite"></p>
+  <div class="grade">
+    <div class="cartao">
+      <canvas id="mesa" width="600" height="660" aria-label="Mesa vista de cima, com o braço e a folha quadriculada"></canvas>
+      <div class="rosto"><canvas id="matriz" width="96" height="96" aria-label="Rosto do Dummy Lite"></canvas>
+        <div class="linha">
+          <button class="btn pequeno" id="ferr" title="Troca a ponta do braço">Ponta: ✏️ caneta</button>
+          <label class="dica"><input type="checkbox" id="rapido"> rápido</label>
+          <label class="dica"><input type="checkbox" id="voz" checked> voz</label>
+        </div>
+      </div>
+    </div>
+    <div class="cartao">
+      <div id="blocos"></div>
+      <div class="acoes">
+        <button class="btn principal" id="btnExec" title="Executar">▶</button>
+        <button class="btn" id="btnParar" title="Parar">⏹</button>
+        <button class="btn" id="btnLimpar" title="Apagar o desenho">🧽</button>
+        <button class="btn" id="btnZerar" title="Recomeçar os blocos">🗑️</button>
+      </div>
+      <div class="acoes" id="enviar">
+        <label class="dica">Grupo <select id="grupo" class="btn pequeno"></select></label>
+        <button class="btn principal" id="btnEnviar" title="Enviar o programa do grupo para o Dummy Lite">📤 Enviar ao Dummy</button>
+      </div>
+      <p class="res" id="estadoFila"></p>
+      <details>
+        <summary>Para o professor: comandos de texto e o Dummy Lite de verdade</summary>
+        <pre id="cmds"></pre>
+        <div class="linha" style="margin-top:8px">
+          <button class="btn pequeno" id="btnUsb">🔌 Conectar por USB</button>
+          <button class="btn pequeno" id="btnIniciar">▶ Iniciar o próximo grupo</button>
+          <button class="btn pequeno" id="btnParaReal">⏹ Parar o programa em andamento</button>
+          <button class="btn pequeno" id="btnEsvaziar">🗑️ Esvaziar a fila</button>
+        </div>
+        <p class="dica" id="filaTexto">Fila: (só aparece com a página aberta pelo braço)</p>
+        <p class="dica" id="estadoReal">USB: Chrome ou Edge no computador. Wi-Fi: entre na rede "DummyLite" e abra http://192.168.4.1. Em sala: cada grupo envia UM programa; troque a folha e aperte INICIAR (botão do braço ou aqui) para cada grupo.</p>
+      </details>
+    </div>
+  </div>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+// ===== Medidas: as mesmas de firmware/braco_lite (braco_lite.ino e cinematica_plana.h). Mudou lá? Mude aqui. =====
+const M={baseX:15,baseY:30,L1:15,L2:15}, OMBRO_FRENTE=45, LIM_OMBRO=[10,170], LIM_COT=[0,150];
+const REPOUSO=[15,19], INICIO=[5,3], CASA=4;                 // a casa do tapete tem 4 cm; o desenho começa no canto de baixo à esquerda
+const ZONA={x0:5,x1:25,y0:3,y1:19};                           // área de desenho: 5 x 4 casas
+const FOLHA={w:29.7,h:21}, PASSO=0.2, R_PONTA=1.0, R_TAMPA=1.5, CIRC_SEG=72;
+const ROSTOS={FELIZ:[0,102,102,0,129,66,60,0],TRISTE:[0,102,102,0,0,60,66,129],SURPRESO:[0,102,102,0,24,36,36,24],BRAVO:[129,102,102,0,0,60,66,0],
+  AMOR:[0,102,255,255,255,126,60,24],SONO:[0,0,102,0,0,24,24,0],NEUTRO:[0,102,102,0,0,126,0,0]};   // iguais a rostos.h
+const EMO=[['😀 feliz','FELIZ'],['😢 triste','TRISTE'],['😮 surpreso','SURPRESO'],['😠 bravo','BRAVO'],['😍 amor','AMOR'],['😴 sono','SONO'],['😐 normal','NEUTRO']];
+
+// ===== Cinemática do braço plano (igual a cinematica_plana.h) =====
+function cinematicaPlana(x,y){
+  const lado=x-M.baseX, frente=M.baseY-y, d2=lado*lado+frente*frente;
+  const c=(d2-M.L1*M.L1-M.L2*M.L2)/(2*M.L1*M.L2); if(c<-1||c>1)return null;
+  const dobra=Math.acos(c), rumo=Math.atan2(lado,frente), desvio=Math.atan2(M.L2*Math.sin(dobra),M.L1+M.L2*Math.cos(dobra));
+  const ombro=OMBRO_FRENTE+(rumo+desvio)*180/Math.PI, cot=dobra*180/Math.PI;
+  if(ombro<LIM_OMBRO[0]||ombro>LIM_OMBRO[1]||cot<LIM_COT[0]||cot>LIM_COT[1])return null;
+  return{ombro,cot};
+}
+function cotovelo(x,y){const a=cinematicaPlana(x,y);if(!a)return null;const r1=(a.ombro-OMBRO_FRENTE)*Math.PI/180;return[M.baseX+M.L1*Math.sin(r1),M.baseY-M.L1*Math.cos(r1)]}
+function retaPossivel(x0,y0,x1,y1){const n=Math.max(1,Math.floor(Math.hypot(x1-x0,y1-y0)/PASSO));for(let i=0;i<=n;i++)if(!cinematicaPlana(x0+(x1-x0)*i/n,y0+(y1-y0)*i/n))return false;return true}
+
+// ===== Estado da mesa =====
+const S={x:REPOUSO[0],y:REPOUSO[1],baixa:false,tool:'caneta',rosto:'NEUTRO',parar:false};
+let tracos=[], tampas=[], alvoTampa=null, atual=0;
+const cv=$('#mesa'),cx=cv.getContext('2d'),PX=20,OX=0,OY=-1;     // 20 px por cm; x de 0 a 30 cm, y de -1 a 32 cm
+const tx=x=>(x-OX)*PX, ty=y=>cv.height-(y-OY)*PX;
+function render(){
+  const g=cx;g.clearRect(0,0,cv.width,cv.height);
+  g.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--mesa');g.fillRect(0,0,cv.width,cv.height);
+  g.fillStyle='#fff';g.fillRect(tx(0),ty(FOLHA.h),FOLHA.w*PX,FOLHA.h*PX);       // folha A4
+  g.fillStyle='rgba(12,124,126,.07)';g.fillRect(tx(ZONA.x0),ty(ZONA.y1),(ZONA.x1-ZONA.x0)*PX,(ZONA.y1-ZONA.y0)*PX);
+  g.strokeStyle='#d6dede';g.lineWidth=.5;for(let x=0;x<=29;x++){g.beginPath();g.moveTo(tx(x),ty(0));g.lineTo(tx(x),ty(FOLHA.h));g.stroke()}
+  for(let y=0;y<=21;y++){g.beginPath();g.moveTo(tx(0),ty(y));g.lineTo(tx(FOLHA.w),ty(y));g.stroke()}
+  g.strokeStyle='#8fb9ba';g.lineWidth=1;for(let x=ZONA.x0;x<=ZONA.x1;x+=CASA){g.beginPath();g.moveTo(tx(x),ty(ZONA.y0));g.lineTo(tx(x),ty(ZONA.y1));g.stroke()}
+  for(let y=ZONA.y0;y<=ZONA.y1;y+=CASA){g.beginPath();g.moveTo(tx(ZONA.x0),ty(y));g.lineTo(tx(ZONA.x1),ty(y));g.stroke()}
+  g.fillStyle='#0C7C7E';for(let x=ZONA.x0;x<=ZONA.x1;x+=CASA)for(let y=ZONA.y0;y<=ZONA.y1;y+=CASA){g.beginPath();g.arc(tx(x),ty(y),3,0,7);g.fill()}
+  g.fillStyle='#d94a07';g.font='bold 14px sans-serif';g.fillText('▶ começo',tx(INICIO[0])-24,ty(INICIO[1])+22);
+  if(alvoTampa){g.strokeStyle='#d94a07';g.lineWidth=3;g.setLineDash([6,5]);g.beginPath();g.arc(tx(alvoTampa[0]),ty(alvoTampa[1]),R_TAMPA*PX+4,0,7);g.stroke();g.setLineDash([])}
+  if(alvoTraco){g.strokeStyle='rgba(217,74,7,.55)';g.lineWidth=5;g.setLineDash([8,7]);alvoTraco.forEach(s=>{g.beginPath();g.moveTo(tx(s[0]),ty(s[1]));g.lineTo(tx(s[2]),ty(s[3]));g.stroke()});g.setLineDash([])}
+  g.strokeStyle='#1d3fbf';g.lineWidth=3;g.lineCap='round';tracos.forEach(s=>{g.beginPath();g.moveTo(tx(s[0]),ty(s[1]));g.lineTo(tx(s[2]),ty(s[3]));g.stroke()});
+  tampas.forEach(t=>{g.fillStyle='#c0392b';g.strokeStyle='#7b241c';g.lineWidth=2;g.beginPath();g.arc(tx(t.x),ty(t.y),R_TAMPA*PX,0,7);g.fill();g.stroke();g.fillStyle='#e6786b';g.beginPath();g.arc(tx(t.x),ty(t.y),R_TAMPA*PX*.55,0,7);g.fill()});
+  const c=cotovelo(S.x,S.y)||[M.baseX,M.baseY-M.L1];
+  g.lineCap='round';g.strokeStyle='#37474f';g.lineWidth=14;g.beginPath();g.moveTo(tx(M.baseX),ty(M.baseY));g.lineTo(tx(c[0]),ty(c[1]));g.stroke();
+  g.strokeStyle='#546e7a';g.lineWidth=11;g.beginPath();g.moveTo(tx(c[0]),ty(c[1]));g.lineTo(tx(S.x),ty(S.y));g.stroke();
+  g.fillStyle='#263238';g.beginPath();g.arc(tx(M.baseX),ty(M.baseY),18,0,7);g.fill();g.beginPath();g.arc(tx(c[0]),ty(c[1]),9,0,7);g.fill();
+  g.fillStyle=S.baixa?(S.tool==='caneta'?'#1d3fbf':'#e67e22'):'#b0bec5';g.strokeStyle='#263238';g.lineWidth=2;g.beginPath();g.arc(tx(S.x),ty(S.y),S.baixa?7:5,0,7);g.fill();g.stroke();
+}
+let alvoTraco=null;
+// ===== Rosto (matriz 8x8) =====
+function desenharRosto(){const c=$('#matriz'),g=c.getContext('2d');g.fillStyle='#10140f';g.fillRect(0,0,96,96);const L=ROSTOS[S.rosto];
+  for(let l=0;l<8;l++)for(let k=0;k<8;k++){const on=(L[l]>>(7-k))&1;g.fillStyle=on?'#ffb000':'#2a2f26';g.beginPath();g.arc(6+k*12,6+l*12,4.6,0,7);g.fill()}}
+
+// ===== Execução no simulador: mesmas linhas de texto do firmware (executar() no braco_lite.ino) =====
+const frame=()=>new Promise(r=>requestAnimationFrame(r)), espera=ms=>new Promise(r=>setTimeout(r,ms));
+function empurrar(){if(!S.baixa||S.tool!=='empurrador')return;
+  tampas.forEach(t=>{const d=Math.hypot(t.x-S.x,t.y-S.y),m=R_PONTA+R_TAMPA;if(d<m&&d>1e-6){t.x=S.x+(t.x-S.x)/d*m;t.y=S.y+(t.y-S.y)/d*m}})}
+async function andarReto(id,x,y){
+  const x0=S.x,y0=S.y,comp=Math.hypot(x-x0,y-y0);if(comp<1e-6)return true;
+  const vel=$('#rapido').checked?200:(S.baixa?10:20);let feito=0,t0=performance.now();
+  while(feito<comp){await frame();if(id!==atual||S.parar)return false;
+    const t1=performance.now(),d=Math.min(comp-feito,vel*(t1-t0)/1000);t0=t1;
+    const sub=Math.max(1,Math.ceil(d/.25)),f0=feito;   // passinhos de no máximo 2,5 mm: a ponta não "atravessa" a tampinha
+    for(let k=1;k<=sub;k++){const ax=S.x,ay=S.y,f=f0+d*k/sub;S.x=x0+(x-x0)*f/comp;S.y=y0+(y-y0)*f/comp;
+      if(S.baixa&&S.tool==='caneta')tracos.push([ax,ay,S.x,S.y]);empurrar()}
+    feito+=d;render()}
+  return true}
+async function ponta(id,desce){if(S.baixa===desce)return true;if(!$('#rapido').checked)await espera(250);if(id!==atual||S.parar)return false;S.baixa=desce;empurrar();render();return true}
+async function execSim(id,linha){
+  const p=linha.trim().split(/\s+/),c=p[0].toLowerCase(),n=p.slice(1).map(Number);
+  if(c==='mover'||c==='linha'||c==='ir'){
+    if(n.length<2||n.some(isNaN))return 'use mover X Y, linha X Y ou ir X Y';
+    if(!retaPossivel(S.x,S.y,n[0],n[1]))return 'fora do alcance do braço';
+    if(c==='mover'&&!await ponta(id,false))return 'parei';
+    if(c==='linha'&&!await ponta(id,true))return 'parei';
+    return await andarReto(id,n[0],n[1])?'':'parei'}
+  if(c==='ponta'){if(p[1]==='subir')return await ponta(id,false)?'':'parei';if(p[1]==='descer')return await ponta(id,true)?'':'parei';return 'use ponta subir ou ponta descer'}
+  if(c==='circulo'){if(n.length<3||n.some(isNaN)||n[2]<=0)return 'use circulo X Y R';
+    const pt=i=>[n[0]+n[2]*Math.cos(2*Math.PI*i/CIRC_SEG),n[1]+n[2]*Math.sin(2*Math.PI*i/CIRC_SEG)];
+    for(let i=0;i<=CIRC_SEG;i++)if(!cinematicaPlana(...pt(i)))return 'o círculo sai do alcance do braço';
+    if(!retaPossivel(S.x,S.y,n[0]+n[2],n[1]))return 'fora do alcance do braço';
+    if(!await ponta(id,false)||!await andarReto(id,n[0]+n[2],n[1])||!await ponta(id,true))return 'parei';
+    for(let i=1;i<=CIRC_SEG;i++)if(!await andarReto(id,...pt(i)))return 'parei';
+    return await ponta(id,false)?'':'parei'}
+  if(c==='repouso'){if(!await ponta(id,false))return 'parei';return await andarReto(id,REPOUSO[0],REPOUSO[1])?'':'parei'}
+  if(c==='esperar'){if(isNaN(n[0]))return 'use esperar S';await espera($('#rapido').checked?30:n[0]*1000);return id!==atual||S.parar?'parei':''}
+  if(c==='rosto'){const k=(p[1]||'').toUpperCase();if(!ROSTOS[k])return 'rosto desconhecido';S.rosto=k;desenharRosto();return ''}
+  return 'comando desconhecido'}
+
+// ===== Blocos (versão para os pequenos: só figuras) =====
+let ws=null;
+function definirBlocos(){
+  const cor={mover:'#4C97FF',ponta:'#3DB54A',rosto:'#9966FF',ctl:'#FF9F1A'},st={previousStatement:null,nextStatement:null};
+  const seta=(t,e,tip)=>({type:t,message0:e,...st,colour:cor.mover,tooltip:tip});
+  Blockly.defineBlocksWithJsonArray([
+    {type:'l_inicio',message0:'▶ começar',nextStatement:null,colour:cor.ctl,hat:'cap'},
+    seta('l_esq','⬅️','Uma casa para a esquerda'),seta('l_dir','➡️','Uma casa para a direita'),seta('l_frente','⬆️','Uma casa para longe de você'),seta('l_tras','⬇️','Uma casa para perto de você'),
+    seta('l_ne','↗️','Uma casa na diagonal'),seta('l_se','↘️','Uma casa na diagonal'),seta('l_so','↙️','Uma casa na diagonal'),seta('l_no','↖️','Uma casa na diagonal'),
+    {type:'l_descer',message0:'✏️ ⬇️',...st,colour:cor.ponta,tooltip:'Descer a ponta: agora desenha ou empurra'},
+    {type:'l_subir',message0:'✏️ ⬆️',...st,colour:cor.ponta,tooltip:'Levantar a ponta: anda sem desenhar'},
+    {type:'l_circulo',message0:'⭕',...st,colour:cor.ponta,tooltip:'Desenhar um círculo em volta do ponto onde está'},
+    {type:'l_rosto',message0:'🙂 %1',args0:[{type:'field_dropdown',name:'R',options:EMO}],...st,colour:cor.rosto,tooltip:'Mostrar um rosto'},
+    {type:'l_andar',message0:'🚶 %1 %2 casas',args0:[{type:'field_dropdown',name:'D',options:[['⬆️','l_frente'],['⬇️','l_tras'],['⬅️','l_esq'],['➡️','l_dir'],['↗️','l_ne'],['↘️','l_se'],['↙️','l_so'],['↖️','l_no']]},{type:'field_dropdown',name:'N',options:[1,2,3,4,5].map(n=>[''+n,''+n])}],...st,colour:cor.mover,tooltip:'Andar várias casas de uma vez'},
+    {type:'l_ir',message0:'📍 ir para x %1 y %2',args0:[{type:'field_number',name:'X',value:5,min:5,max:25,precision:1},{type:'field_number',name:'Y',value:3,min:3,max:19,precision:1}],...st,colour:cor.mover,tooltip:'Ir até o ponto (x, y) da folha, em centímetros'},
+    {type:'l_quadrado',message0:'⬜ quadrado de lado %1 casas',args0:[{type:'field_dropdown',name:'N',options:[1,2,3,4].map(n=>[''+n,''+n])}],...st,colour:cor.ponta,tooltip:'Desenhar um quadrado a partir do ponto onde está'},
+    {type:'l_repetir_n',message0:'🔁 repetir %1 vezes',args0:[{type:'field_number',name:'N',value:3,min:2,max:12,precision:1}],message1:'%1',args1:[{type:'input_statement',name:'FAZER'}],...st,colour:cor.ctl,tooltip:'Repetir o que está dentro'},
+    {type:'l_repetir',message0:'🔁 %1 ×',args0:[{type:'field_dropdown',name:'N',options:[2,3,4,5,6].map(n=>[''+n,''+n])}],message1:'%1',args1:[{type:'input_statement',name:'FAZER'}],...st,colour:cor.ctl,tooltip:'Repetir'}])}
+const toolboxDe=lista=>({kind:'flyoutToolbox',contents:lista.map(t=>({kind:'block',type:t,gap:6}))});
+const PROG_INICIAL={blocks:{languageVersion:0,blocks:[{type:'l_inicio',x:20,y:16,deletable:false,next:{block:{type:'l_rosto',fields:{R:'FELIZ'}}}}]}};
+const DIR={l_esq:[-1,0],l_dir:[1,0],l_frente:[0,1],l_tras:[0,-1],l_ne:[1,1],l_se:[1,-1],l_so:[-1,-1],l_no:[-1,1]};
+// Blocos -> linhas de texto. Devolve {cmds:[{c,id}], aviso}
+function compilar(){
+  const raiz=ws&&ws.getTopBlocks(false).find(b=>b.type==='l_inicio'),out=[];let aviso='';if(!raiz)return{cmds:out,aviso};
+  let [x,y]=INICIO,baixa=false;const add=(c,b)=>{if(out.length<600)out.push({c,id:b.id})};
+  const dentro=(a,b)=>a>=ZONA.x0-.01&&a<=ZONA.x1+.01&&b>=ZONA.y0-.01&&b<=ZONA.y1+.01;
+  add(`mover ${x} ${y}`,raiz);
+  const seq=b=>{for(;b;b=b.getNextBlock())um(b)};
+  const um=b=>{
+    if(DIR[b.type]){const nx=x+DIR[b.type][0]*CASA,ny=y+DIR[b.type][1]*CASA;
+      if(!dentro(nx,ny)){aviso='Cuidado: o desenho sai da folha. Os blocos depois dele não foram feitos.';return}
+      if(aviso)return;x=nx;y=ny;add(`${baixa?'linha':'mover'} ${x} ${y}`,b);return}
+    if(aviso)return;
+    switch(b.type){
+      case 'l_andar':{const d=DIR[b.getFieldValue('D')],n=+b.getFieldValue('N'),nx=x+d[0]*CASA*n,ny=y+d[1]*CASA*n;
+        if(!dentro(nx,ny)){aviso='Cuidado: o desenho sai da folha. Os blocos depois dele não foram feitos.';break}
+        x=nx;y=ny;add(`${baixa?'linha':'mover'} ${x} ${y}`,b);break}
+      case 'l_ir':{const nx=+b.getFieldValue('X'),ny=+b.getFieldValue('Y');
+        if(!dentro(nx,ny)){aviso='Cuidado: o ponto ('+nx+', '+ny+') está fora da folha (x de 5 a 25, y de 3 a 19).';break}
+        x=nx;y=ny;add(`${baixa?'linha':'mover'} ${x} ${y}`,b);break}
+      case 'l_quadrado':{const t=+b.getFieldValue('N')*CASA;
+        if(!dentro(x+t,y+t)){aviso='Cuidado: o quadrado sai da folha.';break}
+        if(!baixa)add('ponta descer',b);
+        [[x+t,y],[x+t,y+t],[x,y+t],[x,y]].forEach(q=>add(`linha ${q[0]} ${q[1]}`,b));
+        if(!baixa)add('ponta subir',b);break}
+      case 'l_repetir_n':for(let i=0;i<+b.getFieldValue('N');i++)seq(b.getInputTargetBlock('FAZER'));break;
+      case 'l_descer':baixa=true;add('ponta descer',b);break;
+      case 'l_subir':baixa=false;add('ponta subir',b);break;
+      case 'l_circulo':
+        if(x-CASA<ZONA.x0-.01||x+CASA>ZONA.x1+.01||y-CASA<ZONA.y0-.01||y+CASA>ZONA.y1+.01){aviso='Cuidado: o círculo sai da folha.';break}
+        add(`circulo ${x} ${y} ${CASA}`,b);x+=CASA;baixa=false;break;
+      case 'l_rosto':add('rosto '+b.getFieldValue('R'),b);break;
+      case 'l_repetir':for(let i=0;i<+b.getFieldValue('N');i++)seq(b.getInputTargetBlock('FAZER'));break}};
+  seq(raiz.getNextBlock());add('repouso',raiz);return{cmds:out,aviso}}
+
+// ===== Missões =====
+const lin=(...p)=>p.slice(1).map((q,i)=>[p[i][0],p[i][1],q[0],q[1]]);
+function cobre(alvo,desenhado){   // cada ponto do alvo (a cada 0,5 cm) tem um traço a menos de 0,9 cm, e não sobrou muito traço a mais
+  const dist=(px,py,s)=>{const dx=s[2]-s[0],dy=s[3]-s[1],l2=dx*dx+dy*dy;let t=l2?((px-s[0])*dx+(py-s[1])*dy)/l2:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-(s[0]+t*dx),py-(s[1]+t*dy))};
+  let comp=0,total=0;for(const a of alvo){const n=Math.max(1,Math.round(Math.hypot(a[2]-a[0],a[3]-a[1])/.5));comp+=Math.hypot(a[2]-a[0],a[3]-a[1]);
+    for(let i=0;i<=n;i++){const px=a[0]+(a[2]-a[0])*i/n,py=a[1]+(a[3]-a[1])*i/n;if(!desenhado.some(s=>dist(px,py,s)<.9))return false}}
+  desenhado.forEach(s=>total+=Math.hypot(s[2]-s[0],s[3]-s[1]));return total<=comp*1.35}
+const SETAS4=['l_frente','l_tras','l_esq','l_dir'],DIAG=['l_ne','l_se','l_so','l_no'];
+const NIVEIS={
+ 1:{nome:'1º ano',desc:'Setas e a ponta',blocos:[...SETAS4,'l_descer','l_subir','l_rosto'],missoes:[
+   {i:'😀',t:'Rosto',d:'Faça o Dummy Lite sorrir.',dica:'Use o bloco 🙂 e escolha 😀.',ok:()=>S.rosto==='FELIZ'&&usouRosto},
+   {i:'➖',t:'Linha',d:'Desenhe uma linha reta de três casas.',dica:'Primeiro ✏️⬇️, depois ➡️ ➡️ ➡️.',alvo:lin([5,3],[17,3])},
+   {i:'🔠',t:'Letra L',d:'Desenhe a letra L. Ande para cima sem desenhar, depois desça desenhando.',dica:'⬆️ ⬆️ ⬆️ (sem desenhar), ✏️⬇️, ⬇️ ⬇️ ⬇️, ➡️ ➡️.',alvo:lin([5,15],[5,3],[13,3])},
+   {i:'⬜',t:'Quadrado',d:'Desenhe um quadrado. Ele tem 4 lados iguais e 4 cantos.',dica:'✏️⬇️ e depois ➡️ ➡️ ➡️ ⬆️ ⬆️ ⬆️ ⬅️ ⬅️ ⬅️ ⬇️ ⬇️ ⬇️.',alvo:lin([5,3],[17,3],[17,15],[5,15],[5,3])},
+   {i:'🥤',t:'Empurrar',d:'Empurre a tampinha até o alvo laranja. O braço só empurra se a ponta estiver para baixo.',tool:'empurrador',tampa:[[9,7]],alvoT:[21,7],dica:'⬆️ com a ponta para cima, depois ✏️⬇️ e ➡️ ➡️ ➡️.'}]},
+ 2:{nome:'2º ano',desc:'Diagonais, repetir e círculo',blocos:[...SETAS4,...DIAG,'l_descer','l_subir','l_circulo','l_rosto','l_repetir'],missoes:[
+   {i:'▭',t:'Retângulo',d:'Desenhe um retângulo: 4 casas de comprimento e 2 de altura.',dica:'Use 🔁 para não repetir tanto.',alvo:lin([5,3],[21,3],[21,11],[5,11],[5,3])},
+   {i:'📐',t:'Triângulo',d:'Desenhe um triângulo com 3 lados e 3 cantos.',dica:'➡️ ➡️ ➡️, depois ↖️ ↖️ ↖️ e ⬇️ ⬇️ ⬇️.',alvo:lin([5,3],[17,3],[5,15],[5,3])},
+   {i:'🪜',t:'Escada',d:'Desenhe uma escada com três degraus. Use o bloco de repetir!',dica:'🔁 3 × ( ➡️ ⬆️ ).',alvo:lin([5,3],[9,3],[9,7],[13,7],[13,11],[17,11],[17,15])},
+   {i:'⭕',t:'Círculo',d:'Desenhe um círculo.',dica:'✏️⬇️ e depois ⭕. Mova antes para o meio da folha!',alvoCirc:true}]},
+ 3:{nome:'3º ano',desc:'Andar várias casas e contar repetições',blocos:['l_andar','l_descer','l_subir','l_circulo','l_rosto','l_repetir_n'],missoes:[
+   {i:'⬜',t:'Quadrado em 4 blocos',d:'Desenhe um quadrado de 3 casas usando só 4 blocos de andar.',dica:'🚶 ➡️ 3, 🚶 ⬆️ 3, 🚶 ⬅️ 3, 🚶 ⬇️ 3 (com a ponta para baixo).',alvo:lin([5,3],[17,3],[17,15],[5,15],[5,3]),maxBlocos:6},
+   {i:'⚡',t:'Zigue-zague',d:'Desenhe um zigue-zague de 4 pontas: sobe na diagonal e desce, 2 vezes.',dica:'🔁 repetir 2 vezes ( 🚶 ↗️ 1, 🚶 ↘️ 1 ).',alvo:lin([5,3],[9,7],[13,3],[17,7],[21,3])},
+   {i:'🔲',t:'Quadrado no meio',d:'Desenhe um quadrado de 2 casas começando no meio da folha, no ponto (9, 7).',dica:'Ande sem desenhar até o ponto, depois ✏️⬇️ e 4 lados de 2 casas.',alvo:lin([9,7],[17,7],[17,15],[9,15],[9,7])},
+   {i:'🥤',t:'Empurrar 4 casas',d:'Empurre a tampinha até o alvo laranja usando um único bloco de andar para empurrar.',tool:'empurrador',tampa:[[9,7]],alvoT:[21,7],dica:'🚶 ⬆️ 1 sem desenhar, ✏️⬇️, 🚶 ➡️ 3.'}]},
+ 4:{nome:'4º e 5º ano',desc:'Coordenadas, quadrados e repetições',blocos:['l_ir','l_andar','l_quadrado','l_repetir_n','l_descer','l_subir','l_circulo','l_rosto'],missoes:[
+   {i:'📍',t:'Borda da folha',d:'Desenhe um retângulo pelos 4 cantos da área quadriculada: (5, 3), (25, 3), (25, 19) e (5, 19).',dica:'✏️⬇️ e depois 📍 com cada ponto. Não esqueça de voltar ao (5, 3).',alvo:lin([5,3],[25,3],[25,19],[5,19],[5,3])},
+   {i:'🔺',t:'Triângulo por pontos',d:'Desenhe o triângulo de vértices (5, 3), (17, 3) e (11, 15).',dica:'✏️⬇️ e 📍 (17, 3), 📍 (11, 15), 📍 (5, 3).',alvo:lin([5,3],[17,3],[11,15],[5,3])},
+   {i:'⬜',t:'Quadrado de lado 3',d:'Use o bloco do quadrado para desenhar um quadrado de lado 3 casas.',dica:'⬜ quadrado de lado 3 casas (ele desce a ponta sozinho).',alvo:lin([5,3],[17,3],[17,15],[5,15],[5,3])},
+   {i:'🏁',t:'Dois quadrados',d:'Desenhe dois quadrados de lado 1 casa, um em (5, 3) e outro em (13, 3).',dica:'⬜ lado 1, 📍 mover para (13, 3) (ponta para cima), ⬜ lado 1.',alvo:lin([5,3],[9,3],[9,7],[5,7],[5,3]).concat(lin([13,3],[17,3],[17,7],[13,7],[13,3]))}]}};
+let nivel=1,MISSOES=NIVEIS[1].missoes;
+let missao=-1,usouRosto=false,feitas=new Set(JSON.parse((()=>{try{return localStorage.getItem('lite-feitas')||'[]'}catch(e){return '[]'}})()));
+const chave=i=>nivel+'-'+i;   // missão feita = 'nível-índice'
+function avaliar(m){
+  if(m.maxBlocos&&ws&&ws.getAllBlocks(false).filter(b=>b.type!=='l_inicio').length>m.maxBlocos)return false;   // missão que pede poucos blocos
+  if(m.ok)return m.ok();
+  if(m.alvo)return cobre(m.alvo,tracos);
+  if(m.alvoCirc){const cs=tracos;if(cs.length<20)return false;const pts=cs.map(s=>[s[2],s[3]]);const mx=pts.reduce((a,p)=>a+p[0],0)/pts.length,my=pts.reduce((a,p)=>a+p[1],0)/pts.length;
+    const rs=pts.map(p=>Math.hypot(p[0]-mx,p[1]-my));return rs.every(r=>Math.abs(r-4)<.6)&&pts.length>=60}
+  if(m.alvoT)return Math.hypot(tampas[0].x-m.alvoT[0],tampas[0].y-m.alvoT[1])<2;
+  return false}
+function desenharMissoes(){$('#missoes').innerHTML='';MISSOES.forEach((m,i)=>{const b=document.createElement('button');b.className='missao'+(i===missao?' sel':'')+(feitas.has(chave(i))?' feita':'');
+  b.innerHTML=`<span class="ic">${feitas.has(chave(i))?'✅':m.i}</span><b>${m.t}</b>`;b.onclick=()=>escolherMissao(i);$('#missoes').appendChild(b)})}
+function escolherMissao(i){missao=i;const m=MISSOES[i];limparMesa();usouRosto=false;S.tool=m.tool||'caneta';atualizarFerr();
+  alvoTraco=m.alvo||null;tampas=(m.tampa||[]).map(p=>({x:p[0],y:p[1]}));alvoTampa=m.alvoT||null;
+  S.rosto='NEUTRO';desenharRosto();$('#res').className='res';$('#res').textContent=m.d+'  Aperte ▶.';falar(m.d);desenharMissoes();render()}
+function limparMesa(){tracos=[];S.x=REPOUSO[0];S.y=REPOUSO[1];S.baixa=false;const m=MISSOES[missao];tampas=m&&m.tampa?m.tampa.map(p=>({x:p[0],y:p[1]})):[];render()}
+function falar(t){try{if(!$('#voz').checked||!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[\u{1F000}-\u{1FFFF}☀-➿️⚠]/gu,''));u.lang='pt-BR';u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
+function atualizarFerr(){$('#ferr').textContent=S.tool==='caneta'?'Ponta: ✏️ caneta':'Ponta: 🧹 empurrador'}
+$('#ferr').onclick=()=>{S.tool=S.tool==='caneta'?'empurrador':'caneta';atualizarFerr()};
+
+// ===== Executar =====
+function mostrarComandos(){const r=compilar();$('#cmds').textContent=r.cmds.length?r.cmds.map(k=>k.c).join('\n'):'(vazio)'}
+function salvar(){try{localStorage.setItem('lite-blocos-'+nivel,JSON.stringify(Blockly.serialization.workspaces.save(ws)))}catch(e){}}
+async function executar(){
+  if(atual&&$('#btnExec').disabled)return;
+  const {cmds,aviso}=compilar();mostrarComandos();
+  const id=++atual;S.parar=false;$('#btnExec').disabled=true;$('#res').className='res';$('#res').textContent='Executando...';
+  usouRosto=false;let erro='';
+  const real=usbEscritor?usbMandar(cmds.map(k=>k.c)):null;
+  for(const k of cmds){ws.highlightBlock(k.id);if(k.c.startsWith('rosto'))usouRosto=true;erro=await execSim(id,k.c);if(erro)break}
+  ws.highlightBlock(null);$('#btnExec').disabled=false;
+  if(real)await real;
+  let msg;
+  if(erro==='parei')msg='Parei.';
+  else if(erro)msg='Ops! '+erro+'. Mude os blocos e tente de novo.';
+  else{msg=aviso||'Pronto!';
+    if(missao>=0&&avaliar(MISSOES[missao])){msg='Muito bem! 🎉 '+msg;$('#res').className='res ok';feitas.add(chave(missao));try{localStorage.setItem('lite-feitas',JSON.stringify([...feitas]))}catch(e){}desenharMissoes();barraNiveis()}
+    else if(missao>=0&&!aviso)msg+=' Ainda não é a figura. Dica: '+MISSOES[missao].dica}
+  $('#res').textContent=msg;if(erro!=='parei')falar(msg)}
+$('#btnExec').onclick=executar;
+$('#btnParar').onclick=()=>{S.parar=true;atual++;$('#btnExec').disabled=false;ws&&ws.highlightBlock(null);if(usbEscritor)usbEscritor.write('parar\n');$('#res').textContent='Parei.'};
+$('#btnLimpar').onclick=()=>{limparMesa()};
+$('#btnZerar').onclick=()=>{Blockly.serialization.workspaces.load(PROG_INICIAL,ws)};
+
+// ===== Dummy Lite de verdade: USB (Web Serial) e Wi-Fi =====
+const estadoReal=t=>$('#estadoReal').textContent=t;
+let usbPorta=null,usbEscritor=null,usbBuf='',usbEspera=null;
+function usbLinha(l){if(usbEspera&&(l==='ok'||l.startsWith('erro')||l==='parei')){const e=usbEspera;usbEspera=null;clearTimeout(e.t);e.res(l==='ok'?'':l)}}
+function usbEnviar(c){return new Promise(res=>{usbEspera={res,t:setTimeout(()=>{usbEspera=null;res('o Dummy Lite não respondeu')},60000)};usbEscritor.write(c+'\n')})}
+async function usbMandar(linhas){for(const c of linhas){const e=await usbEnviar(c);if(e){estadoReal('Dummy Lite: '+e);return}}}
+async function usbLer(){const dec=new TextDecoderStream();usbPorta.readable.pipeTo(dec.writable).catch(()=>{});const r=dec.readable.getReader();
+  try{for(;;){const{value,done}=await r.read();if(done)break;usbBuf+=value;let i;while((i=usbBuf.indexOf('\n'))>=0){usbLinha(usbBuf.slice(0,i).trim());usbBuf=usbBuf.slice(i+1)}}}catch(e){}
+  usbPorta=null;usbEscritor=null;estadoReal('USB desconectada.')}
+$('#btnUsb').onclick=async()=>{
+  if(!('serial' in navigator)){estadoReal('Este navegador não conecta por USB. Use o Chrome ou o Edge no computador, ou o Wi-Fi.');return}
+  try{usbPorta=await navigator.serial.requestPort();await usbPorta.open({baudRate:115200});
+    const enc=new TextEncoderStream();enc.readable.pipeTo(usbPorta.writable).catch(()=>{});usbEscritor=enc.writable.getWriter();usbLer();
+    await espera(1500);estadoReal('Conectado! O ▶ agora também mexe o Dummy Lite de verdade.')}
+  catch(e){usbPorta=null;usbEscritor=null;estadoReal('Não conectou: '+(e.message||e))}};
+// ----- Sala de aula: cada grupo escolhe o seu número e envia UM programa; o braço roda na ordem, quando o professor apertar INICIAR -----
+const base=()=>location.protocol==='http:'?'':'http://192.168.4.1';
+for(let g=1;g<=8;g++){const o=document.createElement('option');o.value=g;o.textContent=g;$('#grupo').appendChild(o)}
+try{$('#grupo').value=localStorage.getItem('lite-grupo')||'1'}catch(e){}
+$('#grupo').onchange=()=>{try{localStorage.setItem('lite-grupo',$('#grupo').value)}catch(e){}};
+async function atualizarFila(){
+  try{const t=await(await fetch(base()+'/fila')).text(),l=t.trim()?t.trim().split('\n'):[];
+    $('#filaTexto').textContent=l.length?'Fila: '+l.map(x=>x.replace('rodando ','▶ grupo ').replace('espera ','grupo ')).join(' · '):'Fila vazia.'}catch(e){}}
+if(location.protocol==='http:')setInterval(atualizarFila,3000);
+$('#btnEnviar').onclick=async()=>{
+  const {cmds,aviso}=compilar(),grupo=$('#grupo').value;
+  if(cmds.filter(k=>!/^(rosto|repouso|mover 5 3$)/.test(k.c)).length===0){$('#estadoFila').className='res';$('#estadoFila').textContent='Monte o programa antes de enviar: ainda não tem nada para desenhar ou empurrar.';return}
+  try{const r=await fetch(base()+'/prog?grupo='+grupo,{method:'POST',headers:{'Content-Type':'text/plain'},body:cmds.map(k=>k.c).join('\n')}),t=await r.text();
+    if(!r.ok){$('#estadoFila').className='res';$('#estadoFila').textContent='O Dummy recusou: '+t.replace(/^erro: /,'');return}
+    const pos=+t.split(' ')[1]||1;
+    const msg=`Grupo ${grupo}: programa enviado! `+(pos===1?'Vocês são os próximos.':`Vocês são o ${pos}º da fila.`)+' Esperem o professor trocar a folha.'+(aviso?' ⚠ '+aviso:'');
+    $('#estadoFila').className='res ok';$('#estadoFila').textContent=msg;falar(msg);atualizarFila()}
+  catch(e){$('#estadoFila').className='res';$('#estadoFila').textContent='Não consegui falar com o Dummy Lite. Vocês estão na rede "DummyLite"? Abram http://192.168.4.1 (o GitHub Pages, que é https, não pode enviar).'}};
+$('#btnIniciar').onclick=async()=>{try{await fetch(base()+'/iniciar');estadoReal('Mandei iniciar o próximo grupo.');atualizarFila()}catch(e){estadoReal('Não consegui falar com o Dummy Lite.')}};
+$('#btnEsvaziar').onclick=async()=>{if(!confirm('Esvaziar a fila e parar o que está rodando?'))return;try{await fetch(base()+'/esvaziar');atualizarFila()}catch(e){}};
+$('#btnParaReal').onclick=async()=>{if(usbEscritor)usbEscritor.write('parar\n');try{await fetch((location.protocol==='http:'?'':'http://192.168.4.1')+'/parar')}catch(e){}};
+
+// ===== Trilha de níveis (do 1º ao 5º ano, a dificuldade vai crescendo) =====
+const PARAMS=new URLSearchParams(location.search);
+function barraNiveis(){const b=$('#niveis');b.innerHTML='';
+  Object.keys(NIVEIS).forEach(k=>{const n=NIVEIS[k],feitasN=n.missoes.filter((_,i)=>feitas.has(k+'-'+i)).length,el=document.createElement('button');
+    el.className='nivel'+(+k===nivel?' sel':'');el.innerHTML=`<b>${n.nome}</b><small>${n.desc}</small><span>${feitasN}/${n.missoes.length} ✅</span>`;el.onclick=()=>mudarNivel(+k);b.appendChild(el)})}
+function mudarNivel(k,missaoInicial){
+  if(ws)salvar();
+  nivel=k;MISSOES=NIVEIS[k].missoes;missao=-1;alvoTraco=null;alvoTampa=null;tracos=[];tampas=[];S.x=REPOUSO[0];S.y=REPOUSO[1];S.baixa=false;S.tool='caneta';atualizarFerr();
+  try{localStorage.setItem('lite-nivel',k)}catch(e){}
+  if(ws){ws.updateToolbox(toolboxDe(NIVEIS[k].blocos));let est=PROG_INICIAL;try{const g=localStorage.getItem('lite-blocos-'+k);if(g)est=JSON.parse(g)}catch(e){}
+    try{Blockly.serialization.workspaces.load(est,ws)}catch(e){Blockly.serialization.workspaces.load(PROG_INICIAL,ws)}
+    if(!ws.getTopBlocks(false).some(b=>b.type==='l_inicio'))Blockly.serialization.workspaces.load(PROG_INICIAL,ws);mostrarComandos()}
+  $('#res').className='res';$('#res').textContent='';barraNiveis();desenharMissoes();render();
+  if(missaoInicial!=null&&MISSOES[missaoInicial])escolherMissao(missaoInicial)}
+
+// ===== App instalável (PWA): funciona offline depois de aberto uma vez =====
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+let convite=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();convite=e;$('#btnInstalar').hidden=false});
+$('#btnInstalar').onclick=async()=>{if(!convite)return;convite.prompt();await convite.userChoice;convite=null;$('#btnInstalar').hidden=true};
+
+// ===== Início =====
+function iniciar(){
+  try{nivel=Math.min(4,Math.max(1,+localStorage.getItem('lite-nivel')||1))}catch(e){}
+  if(PARAMS.get('nivel'))nivel=Math.min(4,Math.max(1,+PARAMS.get('nivel')||1));   // ?nivel=2 abre direto no nível (link de tarefa do professor)
+  MISSOES=NIVEIS[nivel].missoes;if(PARAMS.has('travar'))$('#niveis').hidden=true;      // &travar esconde a trilha: o aluno fica só no nível do link
+  if(!window.Blockly){$('#blocos').innerHTML='<p class="dica" style="padding:14px">Não consegui carregar os blocos (Blockly). Recarregue a página.</p>';render();desenharRosto();desenharMissoes();return}
+  definirBlocos();
+  ws=Blockly.inject('blocos',{toolbox:toolboxDe(NIVEIS[nivel].blocos),renderer:'zelos',theme:Blockly.Themes.Zelos,trashcan:true,sounds:false,media:(window.BLOCKLY_MEDIA||'vendor/blockly/media/'),
+    zoom:{controls:false,wheel:false,startScale:1.3},move:{scrollbars:true,drag:true,wheel:true},grid:{spacing:24,length:2,colour:'#c5d0d2',snap:true}});
+  let est=PROG_INICIAL;try{const g=localStorage.getItem('lite-blocos-'+nivel);if(g)est=JSON.parse(g)}catch(e){}
+  try{Blockly.serialization.workspaces.load(est,ws)}catch(e){Blockly.serialization.workspaces.load(PROG_INICIAL,ws)}
+  if(!ws.getTopBlocks(false).some(b=>b.type==='l_inicio'))Blockly.serialization.workspaces.load(PROG_INICIAL,ws);
+  ws.addChangeListener(e=>{if(e.isUiEvent)return;mostrarComandos();salvar()});
+  mostrarComandos();barraNiveis();desenharMissoes();desenharRosto();render();
+  if(PARAMS.has('missao')&&MISSOES[+PARAMS.get('missao')])escolherMissao(+PARAMS.get('missao'))}   // ?nivel=2&missao=1 abre a tarefa
+iniciar();
+</script>
+</body>
+</html>

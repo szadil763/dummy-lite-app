@@ -1,0 +1,17 @@
+{
+  "name": "Dummy Lite: desenhar e programar",
+  "short_name": "Dummy Lite",
+  "description": "Programe com blocos um braço que desenha figuras e empurra tampinhas.",
+  "lang": "pt-BR",
+  "start_url": "./simulador.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#EEF2F3",
+  "theme_color": "#0C7C7E",
+  "icons": [
+    { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icones/icone-512-mascara.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
