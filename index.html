@@ -10,12 +10,12 @@
 <title>Dummy Lite: desenhar e empurrar</title>
 <style>
 :root{
-  --bg:#EEF2F3; --panel:#FFFFFF; --fg:#14211F; --muted:#506466; --line:#D2DCDD;
+  --bg:#EAF3F2; --panel:#FFFFFF; --fg:#14211F; --muted:#506466; --line:#CFE0DF; --star:#F5A623;
   --accent:#0C7C7E; --accent-ink:#FFFFFF; --warm:#D94A07; --good:#1B8A4B; --good-ink:#FFFFFF; --bad:#C23B3B; --mesa:#C9A878;
-  --font:'Segoe UI',system-ui,-apple-system,Roboto,sans-serif; --mono:ui-monospace,Menlo,Consolas,monospace;
+  --font:ui-rounded,'SF Pro Rounded','Nunito','Quicksand','Varela Round','Segoe UI',system-ui,-apple-system,Roboto,sans-serif; --mono:ui-monospace,Menlo,Consolas,monospace;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#0D1415; --panel:#152021; --fg:#E3EEEC; --muted:#92A9A9; --line:#2A3C3E; --accent:#3FC9C4; --accent-ink:#04201F; --warm:#FF7A3D; --good:#4CCB84; --good-ink:#04180D; --bad:#FF7B7B; --mesa:#8C7049; color-scheme:dark}}
+  --bg:#0D1415; --star:#FFC857; --panel:#152021; --fg:#E3EEEC; --muted:#92A9A9; --line:#2A3C3E; --accent:#3FC9C4; --accent-ink:#04201F; --warm:#FF7A3D; --good:#4CCB84; --good-ink:#04180D; --bad:#FF7B7B; --mesa:#8C7049; color-scheme:dark}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{height:100%}
@@ -31,17 +31,17 @@ body{background:var(--bg);color:var(--fg);font:16px/1.4 var(--font);margin:0;dis
 .nivel.sel span{color:var(--accent)}
 .principal-area{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(360px,38vw,560px);gap:10px;padding:10px max(12px,env(safe-area-inset-right,0px)) 10px max(12px,env(safe-area-inset-left,0px))}
 .esq,.dir{min-height:0;min-width:0}
-.esq{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.esq{display:flex;flex-direction:column;background:var(--panel);border:2px solid var(--line);border-radius:18px;overflow:hidden}
 .esq .cab{display:flex;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);font-weight:700;font-size:14px;color:var(--muted)}
 .esq .cab .esp{flex:1}
 #blocos{flex:1;min-height:0}
 .dir{display:flex;flex-direction:column;gap:10px;overflow-y:auto}
-.cartao{flex:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.cartao{flex:none;background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0}
 .palco{padding:0;overflow:hidden}
 .palco .barra{display:flex;gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--line)}
 .palco .barra .esp{flex:1}
 .palco .area{background:var(--mesa);display:flex;justify-content:center;position:relative}
-#mesa{display:block;width:100%;height:min(56vh,640px);object-fit:contain;touch-action:none}
+#mesa{display:block;width:100%;height:min(50vh,600px);object-fit:contain;touch-action:none}
 /* resultado grande em cima do palco */
 #res{position:absolute;left:10px;right:10px;bottom:10px;margin:0;padding:10px 14px;border-radius:14px;background:rgba(20,33,31,.92);color:#fff;font-size:18px;font-weight:600;line-height:1.3;box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer;text-align:center}
 #res:empty{display:none}
@@ -51,8 +51,16 @@ body{background:var(--bg);color:var(--fg);font:16px/1.4 var(--font);margin:0;dis
 .f-ic{font-size:44px;line-height:1;flex:none}
 .f-txt{flex:1 1 320px;min-width:0}
 .f-tit{font-size:13px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.04em}
-.f-nome{font-size:20px;font-weight:800;line-height:1.2}
+.f-nome{font-size:22px;font-weight:800;line-height:1.2;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.estrelas{font-size:20px;letter-spacing:2px;color:var(--star);text-shadow:0 1px 0 rgba(0,0,0,.2)}
+.estrelas .off{opacity:.3;filter:grayscale(1)}
 .f-desc{margin:2px 0 0;font-size:19px;line-height:1.35}
+.trilha{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;align-items:center}
+.trilha button{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);background:var(--bg);padding:0;cursor:pointer}
+.trilha button.f{background:var(--good);border-color:var(--good)}
+.trilha button.f3{background:var(--star);border-color:var(--star)}
+.trilha button.a{outline:3px solid var(--accent);outline-offset:1px}
+.trilha .tot{font-size:13px;font-weight:700;color:var(--muted);margin-left:6px}
 .f-dica{margin:6px 0 0;padding:6px 10px;border-radius:10px;background:color-mix(in srgb,var(--warm) 14%,var(--panel));border:1px solid var(--warm);font-size:16px}
 .f-bot{display:flex;gap:6px;flex-wrap:wrap}
 .painel-missoes{position:absolute;z-index:20;left:12px;right:12px;top:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
@@ -75,7 +83,7 @@ dialog p,dialog li{margin:2px 0;font-size:16px;line-height:1.45}
 dialog ol{margin:4px 0;padding-left:22px}
 .fecha{float:right}
 h3{margin:0;font-size:15px}
-.btn{font:inherit;font-size:20px;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:8px;padding:4px 12px;cursor:pointer;min-height:40px;line-height:1}
+.btn{font:inherit;font-size:20px;border:2px solid var(--line);background:var(--panel);color:var(--fg);border-radius:14px;font-weight:700;padding:4px 12px;cursor:pointer;min-height:40px;line-height:1}
 .btn.verde{background:var(--good);color:#fff;border-color:var(--good)}
 .btn.principal{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-size:16px;font-weight:700;padding:8px 14px}
 .btn.pequeno{font-size:14px;padding:6px 10px;min-height:36px}
@@ -96,12 +104,19 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px}
 .linha{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .opcoes{padding:6px 10px 8px}
 @media(max-width:620px){.niveis{flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto}.nivel{flex:0 0 auto}.f-ic{font-size:34px}.f-desc{font-size:17px}.f-nome{font-size:18px}}
-@media(max-width:860px){
-  html,body{height:auto}body{overflow:auto}
-  .principal-area{flex:none}
-  .principal-area{grid-template-columns:1fr;display:flex;flex-direction:column}
-  .dir{order:1;overflow:visible;flex:none}.esq{order:2;height:68vh;flex:none}
-  #mesa{height:46vh}
+@media(max-width:700px){
+  html,body{height:100%}body{overflow:hidden}
+  .principal-area{display:block;padding:8px 10px 76px;flex:1;min-height:0;overflow:hidden}
+  .esq,.dir{height:100%}.dir{overflow-y:auto}
+  body.aba-blocos .dir,body.aba-palco .esq{display:none}
+  #mesa{height:auto;max-height:46vh}
+  nav.abas{display:flex}
+  .faixa{padding-top:6px;padding-bottom:6px}.f-desc{font-size:16px}.f-ic{font-size:30px}.f-bot{width:100%}
+}
+.abas{display:none;position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--panel);border-top:2px solid var(--line);padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px));gap:8px;align-items:center;justify-content:space-between}
+.abas .aba{flex:1;font:inherit;font-weight:800;font-size:16px;border:2px solid var(--line);background:var(--panel);color:var(--muted);border-radius:14px;min-height:52px;cursor:pointer}
+body.aba-blocos #abaB,body.aba-palco #abaP{border-color:var(--accent);color:var(--fg);background:color-mix(in srgb,var(--accent) 14%,var(--panel))}
+.abas .btn.grande{min-width:84px;min-height:56px;font-size:28px}
 }
 </style>
 <script src="vendor/blockly/blockly.min.js"></script>
@@ -127,6 +142,7 @@ if(typeof Blockly==='undefined'){
     <div class="f-tit" id="mTit"></div>
     <div class="f-nome" id="mNome"></div>
     <p class="f-desc" id="mTexto"></p>
+    <div class="trilha" id="trilha" aria-label="Progresso do nível"></div>
     <p class="f-dica" id="mDicaBox" hidden></p>
   </div>
   <div class="f-bot">
@@ -182,6 +198,7 @@ if(typeof Blockly==='undefined'){
       </details>
     </details>
   </aside>
+<nav class="abas" aria-label="Alternar entre blocos e palco"><button class="aba" id="abaB">🧩 Blocos</button><button class="btn verde grande" id="btnExec2" title="Executar">▶</button><button class="aba" id="abaP">🎬 Palco</button></nav>
 <dialog id="dlgAjuda">
   <button class="btn pequeno fecha" onclick="this.closest('dialog').close()">✖ Fechar</button>
   <h2>❓ Como jogar</h2>
@@ -611,6 +628,9 @@ function planoHtml(k,i){const m=NIVEIS[k].missoes[i],p=PLANOS[k+'-'+i],n=PLANO_N
    `<h4>💡 Dica da missão</h4><p>${e(m.dica)}</p><h4>📚 Abertura do ${e(NIVEIS[k].nome)}: ${e(n.tempo)}</h4><p>${e(n.abertura)}</p>`+
    `<p class="dica">Dica de mediação: deixe a criança errar e consertar sozinha antes de ajudar; pergunte "o que você pensou?" em vez de dar a resposta.</p>`}
 let nivel=1,MISSOES=NIVEIS[1].missoes;
+let tentativas=0,estrelas=JSON.parse((()=>{try{return localStorage.getItem('lite-estrelas')||'{}'}catch(e){return '{}'}})());
+const estrelasDe=i=>estrelas[chave(i)]||0;
+const htmlEstrelas=n=>'<span class="estrelas" aria-label="'+n+' de 3 estrelas">'+[1,2,3].map(k=>k<=n?'⭐':'<span class="off">⭐</span>').join('')+'</span>';
 let missao=-1,usouRosto=false,feitas=new Set(JSON.parse((()=>{try{return localStorage.getItem('lite-feitas')||'[]'}catch(e){return '[]'}})()));
 const chave=i=>nivel+'-'+i;   // missão feita = 'nível-índice'
 function avaliar(m){
@@ -624,14 +644,16 @@ function avaliar(m){
   if(m.alvoT)return Math.hypot(tampas[0].x-m.alvoT[0],tampas[0].y-m.alvoT[1])<2;
   return false}
 function desenharMissoes(){$('#missoes').innerHTML='';MISSOES.forEach((m,i)=>{const b=document.createElement('button');b.className='missao'+(i===missao?' sel':'')+(feitas.has(chave(i))?' feita':'');
-  b.title=m.d;b.innerHTML=`<span class="ic">${feitas.has(chave(i))?'✅':m.i}</span><b>${m.t}</b>`;b.onclick=()=>{$('#painelMissoes').hidden=true;$('#btnMissoes').setAttribute('aria-expanded','false');escolherMissao(i)};$('#missoes').appendChild(b)})}
+  b.title=m.d;b.innerHTML=`<span class="ic">${feitas.has(chave(i))?'✅':m.i}</span><b>${m.t}</b>`+(estrelasDe(i)?htmlEstrelas(estrelasDe(i)):'');b.onclick=()=>{$('#painelMissoes').hidden=true;$('#btnMissoes').setAttribute('aria-expanded','false');escolherMissao(i)};$('#missoes').appendChild(b)})}
+function desenharTrilha(){const t=$('#trilha');t.innerHTML='';let tot=0;MISSOES.forEach((m,i)=>{const e=estrelasDe(i);tot+=e;const b=document.createElement('button');b.className=(e===3?'f3':feitas.has(chave(i))?'f':'')+(i===missao?' a':'');b.title=(i+1)+'. '+m.t+(e?' · '+'⭐'.repeat(e):'');b.onclick=()=>escolherMissao(i);t.appendChild(b)});
+  const s=document.createElement('span');s.className='tot';s.textContent=`⭐ ${tot} de ${MISSOES.length*3}`;t.appendChild(s)}
 function mostrarMissao(){   // faixa grande no alto: ícone, "Missão k de n", nome, enunciado e dica
-  const m=MISSOES[missao];$('#mDicaBox').hidden=true;
+  const m=MISSOES[missao];$('#mDicaBox').hidden=true;desenharTrilha();
   if(!m){$('#mIcone').textContent='🎨';$('#mTit').textContent='Modo livre';$('#mNome').textContent='Faça o que quiser!';$('#mTexto').textContent='Monte os blocos e aperte ▶. Para uma tarefa, abra 📋 Missões.';return}
-  $('#mIcone').textContent=feitas.has(chave(missao))?'✅':m.i;$('#mTit').textContent=`Missão ${missao+1} de ${MISSOES.length}`;$('#mNome').textContent=m.t;$('#mTexto').textContent=m.d;$('#mDicaBox').textContent='💡 '+m.dica}
+  $('#mIcone').textContent=feitas.has(chave(missao))?'✅':m.i;$('#mTit').textContent=`Missão ${missao+1} de ${MISSOES.length}`;$('#mNome').innerHTML='';$('#mNome').append(m.t);if(estrelasDe(missao))$('#mNome').insertAdjacentHTML('beforeend',htmlEstrelas(estrelasDe(missao)));$('#mTexto').textContent=m.d;$('#mDicaBox').textContent='💡 '+m.dica}
 function mostrarDica(){if(missao>=0&&MISSOES[missao].dica)$('#mDicaBox').hidden=false}
 const primeiraPendente=()=>{const i=MISSOES.findIndex((_,k)=>!feitas.has(chave(k)));return i<0?0:i};
-function escolherMissao(i,mudo){missao=i;const m=MISSOES[i];LAB=m.lab?montarLab(m.lab):null;limparMesa();usouRosto=false;S.tool=m.tool||'caneta';atualizarFerr();
+function escolherMissao(i,mudo){missao=i;tentativas=0;const m=MISSOES[i];LAB=m.lab?montarLab(m.lab):null;limparMesa();usouRosto=false;S.tool=m.tool||'caneta';atualizarFerr();
   alvoTraco=m.oculto?null:(m.alvo||m.guia||null);tampas=(m.tampa||[]).map(p=>({x:p[0],y:p[1]}));alvoTampa=m.alvoT||null;
   S.rosto='NEUTRO';$('#res').className='';$('#res').textContent='';mostrarMissao();if(!mudo)falar(m.d);desenharMissoes();render()}
 function limparMesa(){chegouMeta=false;const m=MISSOES[missao];tracos=m&&m.pre?m.pre.map(g=>g.slice()):[];S.x=REPOUSO[0];S.y=REPOUSO[1];S.baixa=false;tampas=m&&m.tampa?m.tampa.map(p=>({x:p[0],y:p[1]})):[];render()}
@@ -651,7 +673,7 @@ function mostrarComandos(){const r=compilar();$('#cmds').textContent=r.cmds.leng
 function salvar(){try{localStorage.setItem('lite-blocos-'+nivel,JSON.stringify(Blockly.serialization.workspaces.save(ws)))}catch(e){}}
 async function executar(){
   if(atual&&$('#btnExec').disabled)return;
-  const {cmds,aviso}=compilar();mostrarComandos();
+  const {cmds,aviso}=compilar();mostrarComandos();tentativas++;
   const id=++atual;S.parar=false;$('#btnExec').disabled=true;$('#res').className='';$('#res').textContent='Executando...';
   usouRosto=false;vistos=new Set();ordem=[];chegouMeta=false;let erro='',idx=0;ctxAudio();
   const real=usbEscritor?usbMandar(cmds.map(k=>k.c)):null;
@@ -664,13 +686,17 @@ async function executar(){
   else if(erro==='bateu na parede'){msg='Bateu na parede! 🧱 Escolha outro caminho (🧽 limpa a mesa).';tremer();mostrarDica()}
   else if(erro)msg='Ops! '+erro+'. Mude os blocos e tente de novo.';
   else{msg=aviso||'Pronto!';
-    if(missao>=0&&avaliar(MISSOES[missao])){msg='Muito bem! 🎉 '+msg;ganhou=true;$('#res').className='ok';feitas.add(chave(missao));try{localStorage.setItem('lite-feitas',JSON.stringify([...feitas]))}catch(e){}desenharMissoes();barraNiveis()}
+    if(missao>=0&&avaliar(MISSOES[missao])){msg='Muito bem! 🎉 '+msg;ganhou=true;$('#res').className='ok';feitas.add(chave(missao));const est=tentativas<=1?3:tentativas<=3?2:1;estrelas[chave(missao)]=Math.max(est,estrelasDe(missao));msg='Muito bem! '+'⭐'.repeat(est)+' '+(aviso||'');try{localStorage.setItem('lite-feitas',JSON.stringify([...feitas]));localStorage.setItem('lite-estrelas',JSON.stringify(estrelas))}catch(e){}desenharMissoes();barraNiveis();mostrarMissao()}
     else if(missao>=0&&!aviso){const m=MISSOES[missao];msg+=' '+(m.lab?'Ainda não chegou na ⭐.':m.alvoT?'A tampinha ainda não chegou no alvo.':m.forma?descreverFigura(m.forma):'Ainda não é a figura.');mostrarDica()}}
   $('#res').textContent=msg;
   if(ganhou){celebrar();setTimeout(()=>falar(msg),1300)}                                          // completou: Dummy feliz, com bips
   else if(erro&&erro!=='parei'){S.rosto='TRISTE';render();tocar('TRISTE');falar(msg)}
   else if(erro!=='parei')falar(msg)}
 $('#btnExec').onclick=executar;
+// abas (celular e tablet em pé): ▶ fica sempre à mão e leva para o palco
+const aba=n=>{document.body.classList.toggle('aba-blocos',n==='b');document.body.classList.toggle('aba-palco',n!=='b');if(n==='b'&&ws)setTimeout(()=>Blockly.svgResize(ws),50)};
+$('#abaB').onclick=()=>aba('b');$('#abaP').onclick=()=>aba('p');
+$('#btnExec2').onclick=()=>{aba('p');executar()};aba('b');
 $('#btnParar').onclick=()=>{S.parar=true;atual++;$('#btnExec').disabled=false;ws&&ws.highlightBlock(null);if(usbEscritor)usbEscritor.write('parar\n');$('#res').textContent='Parei.'};
 $('#btnLimpar').onclick=()=>{limparMesa()};
 $('#btnZerar').onclick=()=>{Blockly.serialization.workspaces.load(PROG_INICIAL,ws)};
