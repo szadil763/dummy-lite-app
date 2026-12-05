@@ -122,6 +122,9 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px}
 body.aba-blocos #abaB,body.aba-palco #abaP{border-color:var(--accent);color:var(--fg);background:color-mix(in srgb,var(--accent) 14%,var(--panel))}
 .abas .btn.grande{min-width:84px;min-height:56px;font-size:28px}
 }
+.barra-duelo{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#fff;padding:6px 14px;font-size:16px}.barra-duelo .esp{flex:1}
+.dlg-duelo{width:min(760px,96vw);max-width:96vw}.d-topo{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.d-rel{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.d-mesas{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}.d-mesas>div{min-width:0;text-align:center}.d-mesas canvas{width:100%;height:auto;border-radius:10px;border:2px solid var(--line)}.d-msg{font-size:30px;text-align:center;font-weight:800;margin:6px 0;min-height:1.2em}
 </style>
 <script src="vendor/blockly/blockly.min.js"></script>
 <script src="vendor/blockly/pt-br.js"></script>
@@ -138,9 +141,11 @@ if(typeof Blockly==='undefined'){
 <header class="topo">
   <h1>✏️ Dummy Lite</h1>
   <nav class="niveis" id="niveis" aria-label="Níveis"></nav>
+  <button class="btn pequeno" id="btnDuelo" title="Duelo: duas equipes, a mesma missão">⚔️ Duelo</button>
   <button class="btn pequeno" id="btnTurma" hidden title="Entrar na turma do professor">🏫 Turma</button>
   <button class="btn pequeno" id="btnInstalar" hidden>📲 Instalar o app</button>
 </header>
+<div class="barra-duelo" id="barraDuelo" hidden><b id="bdTitulo"></b><span id="bdInfo"></span><span class="esp"></span><button class="btn verde pequeno" id="bdPronto" title="Terminei o programa">✅ PRONTO</button><button class="btn pequeno" id="bdSair">Sair</button></div>
 <div class="aviso-prof" id="avisoProf" hidden><span id="avisoTxt"></span><button class="btn pequeno" id="avisoIr">Ir para a missão</button></div>
 <section class="faixa" id="faixa" aria-live="polite">
   <div class="f-ic" id="mIcone">🎯</div>
@@ -234,6 +239,30 @@ if(typeof Blockly==='undefined'){
     <p>Você é <b id="tApelido"></b> na turma <b id="tNome"></b>.</p>
     <p class="dica">Suas missões feitas aparecem para o professor. Se o professor passar uma tarefa, aparece um aviso laranja no alto.</p>
     <button class="btn pequeno" id="btnSair">Sair da turma</button>
+  </div>
+</dialog>
+<dialog id="dlgDuelo" class="dlg-duelo">
+  <div id="dFase1">
+    <h2>⚔️ Duelo</h2>
+    <p>Duas equipes, a <b>mesma missão</b>. Cada equipe monta o seu programa <b>sem a outra ver</b>. Depois os dois braços correm juntos, e vence quem terminar primeiro.</p>
+    <h4>Missão</h4><div class="missoes" id="dMissoes"></div><p class="dica" id="dDesc"></p>
+    <label for="inEqA">Nome da equipe 1</label><input type="text" id="inEqA" maxlength="20" autocomplete="off">
+    <label for="inEqB">Nome da equipe 2</label><input type="text" id="inEqB" maxlength="20" autocomplete="off">
+    <div class="linha" style="margin-top:12px"><button class="btn principal" id="dComecar">⚔️ Começar</button><button class="btn pequeno" id="dSair">Cancelar</button></div>
+  </div>
+  <div id="dFase2" hidden>
+    <div class="d-topo"><b id="dPlacar"></b><span class="d-rel" id="dRel">0,0 s</span><label class="dica">Velocidade <select id="dVel" class="btn pequeno"><option value="1">×1</option><option value="2">×2</option><option value="4">×4</option></select></label></div>
+    <div class="d-mesas">
+      <div><b id="dNome0"></b><canvas id="dCv0" width="300" height="330" aria-label="Mesa da equipe 1"></canvas><p class="dica" id="dEst0"></p></div>
+      <div><b id="dNome1"></b><canvas id="dCv1" width="300" height="330" aria-label="Mesa da equipe 2"></canvas><p class="dica" id="dEst1"></p></div>
+    </div>
+    <p class="d-msg" id="dMsg" aria-live="polite"></p>
+    <div class="linha" style="justify-content:center"><button class="btn verde" id="dLargada">🏁 LARGADA</button></div>
+    <div id="dResultado" hidden>
+      <p class="res ok" id="dTexto" style="font-size:20px;text-align:center"></p>
+      <div class="linha" style="justify-content:center"><span class="dica">Árbitro decide:</span><button class="btn pequeno" id="dArbA"></button><button class="btn pequeno" id="dArbE">🤝 empate</button><button class="btn pequeno" id="dArbB"></button></div>
+      <div class="linha" style="justify-content:center;margin-top:10px"><button class="btn principal" id="dOutra">🔁 Outra rodada</button><button class="btn pequeno" id="dRever">▶ Rever</button><button class="btn pequeno" id="dNova">🎯 Outra missão</button><button class="btn pequeno" id="dSair2">Sair do duelo</button></div>
+    </div>
   </div>
 </dialog>
 <dialog id="dlgPlano"><button class="btn pequeno fecha" onclick="this.closest('dialog').close()">✖ Fechar</button><div id="planoCorpo"></div></dialog>
@@ -750,10 +779,10 @@ function mostrarMissao(){   // faixa grande no alto: ícone, "Missão k de n", n
   $('#mIcone').textContent=feitas.has(chave(missao))?'✅':m.i;$('#mTit').textContent=`Missão ${missao+1} de ${MISSOES.length}`;$('#mNome').innerHTML='';$('#mNome').append(m.t);if(estrelasDe(missao))$('#mNome').insertAdjacentHTML('beforeend',htmlEstrelas(estrelasDe(missao)));$('#mTexto').textContent=m.d;$('#mDicaBox').textContent='💡 '+m.dica}
 function mostrarDica(){if(missao>=0&&MISSOES[missao].dica)$('#mDicaBox').hidden=false}
 const primeiraPendente=()=>{const i=MISSOES.findIndex((_,k)=>!feitas.has(chave(k)));return i<0?0:i};
-function escolherMissao(i,mudo){missao=i;tentativas=0;const m=MISSOES[i];LAB=m.lab?montarLab(m.lab):null;limparMesa();usouRosto=false;S.tool=m.tool||'caneta';atualizarFerr();
+function escolherMissao(i,mudo){if(duelo.ativo)return;missao=i;tentativas=0;const m=MISSOES[i];LAB=m.lab?montarLab(m.lab):null;limparMesa();usouRosto=false;S.tool=m.tool||'caneta';atualizarFerr();
   alvoTraco=m.oculto?null:(m.alvo||m.guia||null);tampas=(m.tampa||[]).map(p=>({x:p[0],y:p[1]}));alvoTampa=m.alvoT||null;
   S.rosto='NEUTRO';$('#res').className='';$('#res').textContent='';mostrarMissao();if(!mudo)falar(m.d);desenharMissoes();render()}
-function limparMesa(){chegouMeta=false;const m=MISSOES[missao];tracos=m&&m.pre?m.pre.map(g=>g.slice()):[];S.x=REPOUSO[0];S.y=REPOUSO[1];S.baixa=false;S.pincel=null;tampas=m&&m.tampa?m.tampa.map(p=>({x:p[0],y:p[1]})):[];render()}
+function limparMesa(){chegouMeta=false;const m=missao>=0?MISSOES[missao]:null;tracos=m&&m.pre?m.pre.map(g=>g.slice()):[];S.x=REPOUSO[0];S.y=REPOUSO[1];S.baixa=false;S.pincel=null;tampas=m&&m.tampa?m.tampa.map(p=>({x:p[0],y:p[1]})):(duelo.ativo?DUELOS[duelo.m].tampas.map(p=>({x:p[0],y:p[1]})):[]);render()}
 function falar(t){try{if(!$('#voz').checked||!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[\u{1F000}-\u{1FFFF}☀-➿️⚠]/gu,''));u.lang='pt-BR';u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
 function atualizarFerr(){$('#ferr').innerHTML=S.tool==='caneta'?'✏️<small>Caneta</small>':'🧹<small>Empurrador</small>'}
 $('#btnFesta').onclick=()=>{ctxAudio();celebrar()};
@@ -767,7 +796,7 @@ $('#ferr').onclick=()=>{S.tool=S.tool==='caneta'?'empurrador':'caneta';atualizar
 
 // ===== Executar =====
 function mostrarComandos(){const r=compilar();$('#cmds').textContent=r.cmds.length?r.cmds.map(k=>k.c).join('\n'):'(vazio)'}
-function salvar(){try{localStorage.setItem('lite-blocos-'+nivel,JSON.stringify(Blockly.serialization.workspaces.save(ws)))}catch(e){}}
+function salvar(){if(duelo.ativo)return;try{localStorage.setItem('lite-blocos-'+nivel,JSON.stringify(Blockly.serialization.workspaces.save(ws)))}catch(e){}}
 async function executar(){
   if(atual&&$('#btnExec').disabled)return;
   const {cmds,aviso}=compilar();mostrarComandos();tentativas++;
@@ -842,6 +871,7 @@ function barraNiveis(){const b=$('#niveis');b.innerHTML='';
   Object.keys(NIVEIS).forEach(k=>{const n=NIVEIS[k],feitasN=n.missoes.filter((_,i)=>feitas.has(k+'-'+i)).length,el=document.createElement('button');
     el.className='nivel'+(+k===nivel?' sel':'');el.title=n.desc;el.innerHTML=`<b>${n.nome}</b><span>${feitasN}/${n.missoes.length} ✅</span>`;el.onclick=()=>mudarNivel(+k);b.appendChild(el)})}
 function mudarNivel(k,missaoInicial){
+  if(duelo.ativo)return;
   if(ws)salvar();
   nivel=k;MISSOES=NIVEIS[k].missoes;missao=-1;LAB=null;alvoTraco=null;alvoTampa=null;tracos=[];tampas=[];S.x=REPOUSO[0];S.y=REPOUSO[1];S.baixa=false;S.tool='caneta';atualizarFerr();
   try{localStorage.setItem('lite-nivel',k)}catch(e){}
@@ -881,6 +911,133 @@ $('#avisoIr').onclick=()=>{const r=tarefaAtual;if(!r)return;tarefaVista=r.tarefa
   if(r.tarefa_nivel===nivel)escolherMissao(r.tarefa_missao);else mudarNivel(r.tarefa_nivel,r.tarefa_missao);aba('p')};
 setInterval(async()=>{if(!turma||document.hidden)return;try{aplicarTarefa(await rpc('tarefa',{p_aluno:turma.aluno,p_token:turma.token}))}catch(e){}},8000);
 
+// ===== Modo duelo (etapa 1 da proposta docs/modo-competicao.md): duas equipes, mesma missão, corrida lado a lado no simulador =====
+// Cada equipe monta o seu programa (uma de cada vez, a outra não vê). Na LARGADA os dois programas rodam juntos, no mesmo relógio, em duas mesas.
+// A simulação é só de conta (sem desenhar): mesmas velocidades de execSim (ponta para cima 20 cm/s, para baixo 10 cm/s, 0,25 s para subir/descer a ponta).
+const BLOCOS_DUELO=[...SETAS4,...DIAG,'l_andar','l_ir','l_descer','l_subir','l_repetir_n','l_rosto','l_som'];
+const DUELOS=[
+ {i:'🥤',t:'Transporte',d:'Levem a tampinha até o alvo laranja. Vence quem chegar primeiro!',tampas:[[9,7]],alvos:[[21,7]]},
+ {i:'⬆️',t:'Subida',d:'Empurrem a tampinha para cima, até o alvo laranja.',tampas:[[13,7]],alvos:[[13,15]]},
+ {i:'⬅️',t:'Volta',d:'Empurrem a tampinha para a esquerda, até o alvo laranja.',tampas:[[21,7]],alvos:[[9,7]]},
+ {i:'🥤🥤',t:'Duas tampinhas',d:'Levem as DUAS tampinhas até os seus alvos. Só vale se as duas chegarem!',tampas:[[9,7],[9,15]],alvos:[[21,7],[21,15]]}];
+const EQ_COR=['#1d4ed8','#d94a07'],MAX_DUELO_S=300,DT_DUELO=.05,TOL_ALVO=2;
+const duelo={ativo:false,m:0,eq:[{nome:'Equipe A'},{nome:'Equipe B'}],vez:0,placar:[0,0],rodada:1,guardado:null,venc:undefined,raf:0};
+const fmtS=t=>t.toFixed(1).replace('.',',')+' s';
+
+function simularDuelo(cmds,m){   // devolve {frames,erro,tempo,ok}: um quadro a cada 0,05 s de programa
+  const T=m.tampas.map(p=>({x:p[0],y:p[1]})),frames=[];let x=REPOUSO[0],y=REPOUSO[1],baixa=false,t=0,erro='';
+  const snap=()=>frames.push({t,x,y,baixa,tp:T.map(a=>[a.x,a.y])});
+  const empurra=()=>{if(!baixa)return;for(const a of T){const d=Math.hypot(a.x-x,a.y-y),mm=R_PONTA+R_TAMPA;if(d<mm&&d>1e-6){a.x=x+(a.x-x)/d*mm;a.y=y+(a.y-y)/d*mm}}};
+  const gasta=s=>{let r=s;while(r>1e-9){const d=Math.min(DT_DUELO,r);t+=d;r-=d;snap();if(t>MAX_DUELO_S)throw 'demorou demais'}};
+  const ponta=d=>{if(baixa===d)return;gasta(.25);baixa=d;empurra();snap()};
+  const anda=(nx,ny)=>{const x0=x,y0=y,comp=Math.hypot(nx-x0,ny-y0);if(comp<1e-6)return;const v=baixa?10:20;let f=0;
+    while(f<comp-1e-9){const d=Math.min(comp-f,v*DT_DUELO),sub=Math.max(1,Math.ceil(d/.25)),f0=f;
+      for(let k=1;k<=sub;k++){const g=f0+d*k/sub;x=x0+(nx-x0)*g/comp;y=y0+(ny-y0)*g/comp;empurra()}
+      f+=d;t+=d/v;snap();if(t>MAX_DUELO_S)throw 'demorou demais'}};
+  snap();
+  try{for(const linha of cmds){const p=linha.trim().split(/\s+/),c=p[0].toLowerCase(),n=p.slice(1).map(Number);
+    if(c==='mover'||c==='linha'||c==='ir'){if(n.length<2||n.some(isNaN))throw 'use mover X Y';if(!retaPossivel(x,y,n[0],n[1]))throw 'fora do alcance do braço';
+      if(c==='mover')ponta(false);if(c==='linha')ponta(true);anda(n[0],n[1])}
+    else if(c==='ponta'){if(p[1]==='subir')ponta(false);else if(p[1]==='descer')ponta(true);else throw 'use ponta subir ou ponta descer'}
+    else if(c==='circulo'){if(n.length<3||n.some(isNaN)||n[2]<=0)throw 'use circulo X Y R';const pt=i=>[n[0]+n[2]*Math.cos(2*Math.PI*i/CIRC_SEG),n[1]+n[2]*Math.sin(2*Math.PI*i/CIRC_SEG)];
+      for(let i=0;i<=CIRC_SEG;i++)if(!cinematicaPlana(...pt(i)))throw 'o círculo sai do alcance do braço';
+      if(!retaPossivel(x,y,n[0]+n[2],n[1]))throw 'fora do alcance do braço';ponta(false);anda(n[0]+n[2],n[1]);ponta(true);for(let i=1;i<=CIRC_SEG;i++)anda(...pt(i));ponta(false)}
+    else if(c==='repouso'){ponta(false);anda(REPOUSO[0],REPOUSO[1])}
+    else if(c==='esperar'){if(isNaN(n[0]))throw 'use esperar S';gasta(n[0])}
+    else if(c==='som'){const k=(p[1]||'').toUpperCase();if(!SONS[k])throw 'som desconhecido';gasta(SONS[k].reduce((a,q)=>a+(q[1]+25)/1000,0))}
+    else if(c==='rosto'||c==='numero'){}
+    else throw 'comando não existe no duelo'}}
+  catch(e){erro=typeof e==='string'?e:'erro no programa'}
+  const ok=T.every((a,i)=>Math.hypot(a.x-m.alvos[i][0],a.y-m.alvos[i][1])<TOL_ALVO);
+  return{frames,erro,tempo:t,ok}}
+
+function desenharDuelo(cv2,m,q,cor,nome){   // uma mesa pequena (10 px por cm) no quadro q
+  const g=cv2.getContext('2d'),P=10,X=v=>v*P,Y=v=>(32-v)*P;
+  g.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--mesa');g.fillRect(0,0,cv2.width,cv2.height);
+  g.fillStyle='#fff';g.fillRect(X(0),Y(FOLHA.h),FOLHA.w*P,FOLHA.h*P);
+  g.strokeStyle='#cfe0df';g.lineWidth=1;for(let a=ZONA.x0;a<=ZONA.x1;a+=CASA){g.beginPath();g.moveTo(X(a),Y(ZONA.y0));g.lineTo(X(a),Y(ZONA.y1));g.stroke()}
+  for(let b=ZONA.y0;b<=ZONA.y1;b+=CASA){g.beginPath();g.moveTo(X(ZONA.x0),Y(b));g.lineTo(X(ZONA.x1),Y(b));g.stroke()}
+  g.strokeStyle='#d94a07';g.lineWidth=2;g.setLineDash([4,3]);m.alvos.forEach(a=>{g.beginPath();g.arc(X(a[0]),Y(a[1]),R_TAMPA*P+2,0,7);g.stroke()});g.setLineDash([]);
+  q.tp.forEach(a=>{g.fillStyle='#c0392b';g.strokeStyle='#7b241c';g.lineWidth=1.5;g.beginPath();g.arc(X(a[0]),Y(a[1]),R_TAMPA*P,0,7);g.fill();g.stroke()});
+  g.fillStyle='#455a64';g.fillRect(X(1),Y(31.8),28*P,8.6*P);g.fillStyle='#fff';g.font='bold 16px sans-serif';g.textAlign='center';g.fillText(nome,X(15),Y(31.8)+22);g.textAlign='start';
+  const c=cotovelo(q.x,q.y)||[M.baseX,M.baseY-M.L1];g.lineCap='round';
+  [[[M.baseX,M.baseY],c,10],[c,[q.x,q.y],8]].forEach(([a,b,w])=>{g.strokeStyle=cor;g.lineWidth=w;g.beginPath();g.moveTo(X(a[0]),Y(a[1]));g.lineTo(X(b[0]),Y(b[1]));g.stroke()});
+  g.fillStyle='#263238';g.beginPath();g.arc(X(M.baseX),Y(M.baseY),8,0,7);g.fill();
+  g.fillStyle=q.baixa?'#263238':'#fff';g.strokeStyle='#263238';g.lineWidth=2;g.beginPath();g.arc(X(q.x),Y(q.y),R_PONTA*P*.8,0,7);g.fill();g.stroke()}
+
+// ----- fluxo -----
+function aplicarMesaDuelo(){const m=DUELOS[duelo.m];LAB=null;alvoTraco=null;alvoTampa=m.alvos[0];S.tool='empurrador';atualizarFerr();limparMesa();S.rosto='NEUTRO';$('#res').className='';$('#res').textContent='';render()}
+function faixaDuelo(){const m=DUELOS[duelo.m];$('#trilha').innerHTML='';$('#mDicaBox').hidden=true;$('#mIcone').textContent='⚔️';
+  $('#mTit').textContent='Duelo · rodada '+duelo.rodada+' · placar '+duelo.placar[0]+' × '+duelo.placar[1];$('#mNome').textContent=m.t;$('#mTexto').textContent=m.d+' Testem com o ▶ à vontade. Quando estiverem prontos, apertem ✅ PRONTO.'}
+function montarEquipe(i){duelo.vez=i;const e=duelo.eq[i];
+  try{Blockly.serialization.workspaces.load(e.json||PROG_INICIAL,ws)}catch(x){Blockly.serialization.workspaces.load(PROG_INICIAL,ws)}
+  if(!ws.getTopBlocks(false).some(b=>b.type==='l_inicio'))Blockly.serialization.workspaces.load(PROG_INICIAL,ws);
+  mostrarComandos();aplicarMesaDuelo();faixaDuelo();
+  const b=$('#barraDuelo');b.hidden=false;b.style.background=EQ_COR[i];$('#bdTitulo').textContent='⚔️ '+e.nome+' está montando';
+  $('#bdInfo').textContent=i===0?'A outra equipe não olha!':'Agora é a vez de vocês. A outra equipe não olha!';aba('b')}
+function abrirDuelo(){const l=$('#dMissoes');l.innerHTML='';
+  DUELOS.forEach((m,k)=>{const b=document.createElement('button');b.className='missao'+(k===duelo.m?' sel':'');b.innerHTML=`<span class="ic">${m.i}</span><b>${m.t}</b>`;b.title=m.d;b.onclick=()=>{duelo.m=k;[...l.children].forEach((c,j)=>c.classList.toggle('sel',j===k));$('#dDesc').textContent=m.d};l.appendChild(b)});
+  $('#dDesc').textContent=DUELOS[duelo.m].d;$('#inEqA').value=duelo.eq[0].nome;$('#inEqB').value=duelo.eq[1].nome;
+  $('#dFase1').hidden=false;$('#dFase2').hidden=true;if(!$('#dlgDuelo').open)$('#dlgDuelo').showModal()}
+function comecarDuelo(){
+  duelo.eq[0].nome=($('#inEqA').value.trim()||'Equipe A').slice(0,20);duelo.eq[1].nome=($('#inEqB').value.trim()||'Equipe B').slice(0,20);
+  if(!duelo.ativo){duelo.guardado=Blockly.serialization.workspaces.save(ws);duelo.ativo=true;duelo.placar=[0,0];duelo.rodada=1;ws.updateToolbox(toolboxDe(BLOCOS_DUELO));abrirPaleta()}
+  duelo.eq.forEach(e=>{e.json=null;e.cmds=null});missao=-1;$('#dlgDuelo').close();montarEquipe(0)}
+function sairDuelo(){if(!duelo.ativo){$('#dlgDuelo').close();return}
+  cancelAnimationFrame(duelo.raf);duelo.ativo=false;$('#barraDuelo').hidden=true;
+  try{Blockly.serialization.workspaces.load(duelo.guardado,ws)}catch(e){Blockly.serialization.workspaces.load(PROG_INICIAL,ws)}
+  if($('#dlgDuelo').open)$('#dlgDuelo').close();mudarNivel(nivel)}
+function prontoDuelo(){
+  const {cmds}=compilar(),mexe=cmds.filter(k=>!/^(rosto|som|numero|repouso|mover 5 3$)/.test(k.c)).length;
+  if(!mexe){$('#res').className='';$('#res').textContent='Monte o programa antes: ainda não tem nada para mover.';return}
+  const e=duelo.eq[duelo.vez];e.json=Blockly.serialization.workspaces.save(ws);e.cmds=cmds.map(k=>k.c);e.blocos=ws.getAllBlocks(false).filter(b=>b.type!=='l_inicio').length;
+  S.parar=true;atual++;$('#btnExec').disabled=false;
+  if(duelo.vez===0){$('#res').className='ok';$('#res').textContent=e.nome+' está pronta! Passem o aparelho para '+duelo.eq[1].nome+'.';montarEquipe(1)}
+  else abrirCorrida(true)}
+function abrirCorrida(nova){
+  $('#barraDuelo').hidden=true;const m=DUELOS[duelo.m];duelo.sim=duelo.eq.map(e=>simularDuelo(e.cmds,m));if(nova)duelo.venc=undefined;atualizarPlacar();
+  $('#dFase1').hidden=true;$('#dFase2').hidden=false;
+  [0,1].forEach(i=>{$('#dNome'+i).textContent=duelo.eq[i].nome;$('#dNome'+i).style.color=EQ_COR[i];$('#dEst'+i).textContent=duelo.eq[i].blocos+' blocos';desenharDuelo($('#dCv'+i),m,duelo.sim[i].frames[0],EQ_COR[i],duelo.eq[i].nome)});
+  $('#dRel').textContent='0,0 s';$('#dMsg').textContent='Tudo pronto! O árbitro aperta LARGADA.';$('#dResultado').hidden=true;$('#dLargada').hidden=false;$('#dLargada').disabled=false;
+  if(!$('#dlgDuelo').open)$('#dlgDuelo').showModal()}
+async function largada(){
+  $('#dLargada').disabled=true;ctxAudio();$('#dResultado').hidden=true;
+  for(const n of ['3','2','1']){$('#dMsg').textContent=n;tocar('BIP');await espera(800);if(!$('#dlgDuelo').open)return}
+  $('#dMsg').textContent='JÁ! 🏁';tocar('FELIZ');corrida()}
+function corrida(){
+  const m=DUELOS[duelo.m],vel=+$('#dVel').value,t0=performance.now(),idx=[0,0],fim=[false,false];cancelAnimationFrame(duelo.raf);
+  const passo=()=>{const tv=(performance.now()-t0)/1000*vel;
+    duelo.sim.forEach((s,i)=>{const f=s.frames;while(idx[i]<f.length-1&&f[idx[i]+1].t<=tv)idx[i]++;desenharDuelo($('#dCv'+i),m,f[idx[i]],EQ_COR[i],duelo.eq[i].nome);
+      if(!fim[i]&&tv>=s.tempo){fim[i]=true;$('#dEst'+i).textContent=(s.ok?'🏁 ':'⚠ ')+fmtS(s.tempo)+' · '+duelo.eq[i].blocos+' blocos'+(s.ok?'':(s.erro?' · '+s.erro:' · a tampinha não chegou'))}});
+    $('#dRel').textContent=fmtS(Math.min(tv,Math.max(duelo.sim[0].tempo,duelo.sim[1].tempo)));
+    if(fim[0]&&fim[1]){mostrarResultado();return}
+    duelo.raf=requestAnimationFrame(passo)};
+  duelo.raf=requestAnimationFrame(passo)}
+function vencedor(){const [a,b]=duelo.sim,[ea,eb]=duelo.eq;   // 0 = A, 1 = B, -1 = empate, null = ninguém
+  if(!a.ok&&!b.ok)return null;if(a.ok&&!b.ok)return 0;if(b.ok&&!a.ok)return 1;
+  if(Math.abs(a.tempo-b.tempo)>=.05)return a.tempo<b.tempo?0:1;
+  if(ea.blocos!==eb.blocos)return ea.blocos<eb.blocos?0:1;return -1}
+function textoVenc(v){const [a,b]=duelo.sim,[ea,eb]=duelo.eq;
+  if(v===null)return 'Ninguém levou a tampinha ao alvo desta vez. Tentem de novo!';
+  if(v===-1)return '🤝 Empate!';
+  const w=duelo.eq[v],d=a.ok&&b.ok?(Math.abs(a.tempo-b.tempo)<.05?' (empate no tempo, ganhou com menos blocos)':' por '+fmtS(Math.abs(a.tempo-b.tempo))):': a outra equipe não levou a tampinha ao alvo';
+  return '🏆 '+w.nome+' venceu'+d+'!'}
+function atualizarPlacar(){$('#dPlacar').textContent=duelo.eq[0].nome+' '+duelo.placar[0]+' × '+duelo.placar[1]+' '+duelo.eq[1].nome}
+function definirVenc(v){   // o árbitro pode mudar o resultado (ex.: a tampinha não chegou de verdade)
+  if(duelo.venc===0||duelo.venc===1)duelo.placar[duelo.venc]--;duelo.venc=v;if(v===0||v===1)duelo.placar[v]++;
+  $('#dTexto').textContent=textoVenc(v);atualizarPlacar()}
+function mostrarResultado(){$('#dResultado').hidden=false;$('#dMsg').textContent='Fim!';
+  $('#dArbA').textContent='🏆 '+duelo.eq[0].nome;$('#dArbB').textContent='🏆 '+duelo.eq[1].nome;
+  if(duelo.venc===undefined)definirVenc(vencedor());else{$('#dTexto').textContent=textoVenc(duelo.venc);atualizarPlacar()}
+  tocar(duelo.venc===null||duelo.venc===-1?'TRISTE':'VITORIA');falar(textoVenc(duelo.venc).replace(/[🏆🤝]/gu,''))}
+$('#btnDuelo').onclick=abrirDuelo;
+$('#dComecar').onclick=comecarDuelo;$('#dLargada').onclick=largada;$('#bdPronto').onclick=prontoDuelo;$('#bdSair').onclick=()=>{if(confirm('Sair do duelo?'))sairDuelo()};$('#dSair').onclick=sairDuelo;$('#dSair2').onclick=sairDuelo;
+$('#dArbA').onclick=()=>definirVenc(0);$('#dArbB').onclick=()=>definirVenc(1);$('#dArbE').onclick=()=>definirVenc(-1);
+$('#dRever').onclick=()=>abrirCorrida(false);
+$('#dOutra').onclick=()=>{duelo.rodada++;$('#dlgDuelo').close();montarEquipe(0)};
+$('#dNova').onclick=()=>{abrirDuelo()};
+$('#dlgDuelo').addEventListener('close',()=>cancelAnimationFrame(duelo.raf));
+
 // ===== App instalável (PWA): funciona offline depois de aberto uma vez =====
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 let convite=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();convite=e;$('#btnInstalar').hidden=false});
@@ -904,7 +1061,8 @@ function iniciar(){
   escolherMissao(PARAMS.has('missao')&&MISSOES[+PARAMS.get('missao')]?+PARAMS.get('missao'):primeiraPendente(),true);
   mostrarTurma();if(PARAMS.get('turma')&&!turma){$('#inCodigo').value=PARAMS.get('turma').toUpperCase().slice(0,5);$('#dlgTurma').showModal()}
   let visto=false;try{visto=!!localStorage.getItem('lite-visto');localStorage.setItem('lite-visto','1')}catch(e){visto=true}
-  if(!visto&&!PARAMS.has('travar')&&!$('#dlgTurma').open)$('#dlgAjuda').showModal();
+  if(!visto&&!PARAMS.has('travar')&&!PARAMS.has('duelo')&&!$('#dlgTurma').open)$('#dlgAjuda').showModal();
+  if(PARAMS.has('travar'))$('#btnDuelo').hidden=true;else if(PARAMS.has('duelo')){let a=document.getElementById('dlgDuelo');if(a)abrirDuelo()}
   if(location.protocol==='http:')$('#cartaoEnviar').open=true}   // ?nivel=2&missao=1 abre a tarefa
 iniciar();
 </script>
