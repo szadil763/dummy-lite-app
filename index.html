@@ -82,6 +82,10 @@ dialog h4{margin:12px 0 2px;font-size:15px;color:var(--accent)}
 dialog p,dialog li{margin:2px 0;font-size:16px;line-height:1.45}
 dialog ol{margin:4px 0;padding-left:22px}
 .fecha{float:right}
+.aviso-prof{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--warm);color:#fff;padding:8px 14px;font-weight:800;font-size:17px}
+.aviso-prof .btn{background:#fff;color:#14211F;border-color:#fff}
+dialog input[type=text]{font:inherit;font-size:20px;padding:8px 10px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);width:100%;text-transform:none}
+dialog label{display:block;font-weight:700;margin-top:10px}
 h3{margin:0;font-size:15px}
 .btn{font:inherit;font-size:20px;border:2px solid var(--line);background:var(--panel);color:var(--fg);border-radius:14px;font-weight:700;padding:4px 12px;cursor:pointer;min-height:40px;line-height:1}
 .btn.verde{background:var(--good);color:#fff;border-color:var(--good)}
@@ -134,8 +138,10 @@ if(typeof Blockly==='undefined'){
 <header class="topo">
   <h1>✏️ Dummy Lite</h1>
   <nav class="niveis" id="niveis" aria-label="Níveis"></nav>
+  <button class="btn pequeno" id="btnTurma" hidden title="Entrar na turma do professor">🏫 Turma</button>
   <button class="btn pequeno" id="btnInstalar" hidden>📲 Instalar o app</button>
 </header>
+<div class="aviso-prof" id="avisoProf" hidden><span id="avisoTxt"></span><button class="btn pequeno" id="avisoIr">Ir para a missão</button></div>
 <section class="faixa" id="faixa" aria-live="polite">
   <div class="f-ic" id="mIcone">🎯</div>
   <div class="f-txt">
@@ -210,6 +216,25 @@ if(typeof Blockly==='undefined'){
     <li>Não deu certo? Tudo bem: <b>troque um bloco</b> e tente de novo. Achar o erro e consertar se chama <b>depurar</b>.</li>
   </ol>
   <p class="dica">🧽 limpa a mesa · ⏹ para · ⚡ deixa mais rápido · 🔊 bips · 🗣️ voz.</p>
+</dialog>
+<dialog id="dlgTurma">
+  <button class="btn pequeno fecha" onclick="this.closest('dialog').close()">✖ Fechar</button>
+  <h2>🏫 Minha turma</h2>
+  <div id="turmaFora">
+    <p>Digite o <b>código da turma</b> (o professor mostra no quadro) e escolha um <b>apelido</b>.</p>
+    <p class="dica">🔒 Não use seu nome verdadeiro. O professor só vê o apelido, as estrelas e os blocos que você montou.</p>
+    <label for="inCodigo">Código da turma</label><input type="text" id="inCodigo" maxlength="5" autocomplete="off" autocapitalize="characters" placeholder="ex.: 4F7K2">
+    <label for="inApelido">Apelido</label>
+    <div class="linha"><input type="text" id="inApelido" maxlength="24" autocomplete="off" placeholder="ex.: Onça 7" style="flex:1"><button class="btn pequeno" id="btnSorteio" type="button">🎲 Sortear</button></div>
+    <p class="res" id="turmaMsg" style="margin-top:10px;font-size:16px"></p>
+    <button class="btn principal" id="btnEntrar" style="margin-top:6px">Entrar na turma</button>
+  </div>
+  <p class="dica"><a href="professor.html">👩‍🏫 Sou professor: abrir o painel</a></p>
+  <div id="turmaDentro" hidden>
+    <p>Você é <b id="tApelido"></b> na turma <b id="tNome"></b>.</p>
+    <p class="dica">Suas missões feitas aparecem para o professor. Se o professor passar uma tarefa, aparece um aviso laranja no alto.</p>
+    <button class="btn pequeno" id="btnSair">Sair da turma</button>
+  </div>
 </dialog>
 <dialog id="dlgPlano"><button class="btn pequeno fecha" onclick="this.closest('dialog').close()">✖ Fechar</button><div id="planoCorpo"></div></dialog>
 </main>
@@ -689,6 +714,7 @@ async function executar(){
     if(missao>=0&&avaliar(MISSOES[missao])){msg='Muito bem! 🎉 '+msg;ganhou=true;$('#res').className='ok';feitas.add(chave(missao));const est=tentativas<=1?3:tentativas<=3?2:1;estrelas[chave(missao)]=Math.max(est,estrelasDe(missao));msg='Muito bem! '+'⭐'.repeat(est)+' '+(aviso||'');try{localStorage.setItem('lite-feitas',JSON.stringify([...feitas]));localStorage.setItem('lite-estrelas',JSON.stringify(estrelas))}catch(e){}desenharMissoes();barraNiveis();mostrarMissao()}
     else if(missao>=0&&!aviso){const m=MISSOES[missao];msg+=' '+(m.lab?'Ainda não chegou na ⭐.':m.alvoT?'A tampinha ainda não chegou no alvo.':m.forma?descreverFigura(m.forma):'Ainda não é a figura.');mostrarDica()}}
   $('#res').textContent=msg;
+  if(erro!=='parei'&&!erro)enviarProgresso(ganhou,ganhou?(tentativas<=1?3:tentativas<=3?2:1):0);
   if(ganhou){celebrar();setTimeout(()=>falar(msg),1300)}                                          // completou: Dummy feliz, com bips
   else if(erro&&erro!=='parei'){S.rosto='TRISTE';render();tocar('TRISTE');falar(msg)}
   else if(erro!=='parei')falar(msg)}
@@ -753,6 +779,36 @@ function mudarNivel(k,missaoInicial){
   $('#res').className='';$('#res').textContent='';barraNiveis();
   const ini=missaoInicial!=null&&MISSOES[missaoInicial]?missaoInicial:primeiraPendente();escolherMissao(ini,missaoInicial==null)}
 
+// ===== Turma na nuvem (painel do professor): só com internet e só no app publicado (o ESP32 não tem internet) =====
+// A URL e a chave pública abaixo são feitas para ficar no navegador; o acesso aos dados é só pelas funções do banco (veja docs/painel-professor.md). Mesmos valores em professor.html.
+const NUVEM={url:'https://srizisgwofjwoldxxblg.supabase.co',key:'sb_publishable_GIqFMfFG-wszBzMISiYGIA_yKZG--0E'};
+async function rpc(fn,args){const r=await fetch(NUVEM.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:NUVEM.key,'Content-Type':'application/json'},body:JSON.stringify(args)});
+  const t=await r.json().catch(()=>null);if(!r.ok)throw new Error((t&&t.message)||'sem resposta do servidor');return t}
+let turma=null,tarefaVista=0,tarefaAtual=null;
+try{turma=JSON.parse(localStorage.getItem('lite-turma')||'null');tarefaVista=+localStorage.getItem('lite-tarefa-versao')||0}catch(e){}
+const ANIMAIS=['Onça','Raposa','Coruja','Tatu','Arara','Lobo','Panda','Tucano','Sapo','Foca','Gato','Peixe','Leão','Coala','Pinguim','Boto'];
+function mostrarTurma(){const b=$('#btnTurma');b.hidden=!(location.protocol!=='http:'||location.hostname==='localhost');b.textContent=turma?'🏫 '+turma.apelido:'🏫 Turma';
+  $('#turmaFora').hidden=!!turma;$('#turmaDentro').hidden=!turma;if(turma){$('#tApelido').textContent=turma.apelido;$('#tNome').textContent=turma.nome}}
+function salvarTurma(){try{turma?localStorage.setItem('lite-turma',JSON.stringify(turma)):localStorage.removeItem('lite-turma')}catch(e){}mostrarTurma()}
+$('#btnTurma').onclick=()=>{$('#turmaMsg').textContent='';$('#dlgTurma').showModal()};
+$('#btnSorteio').onclick=()=>{$('#inApelido').value=ANIMAIS[Math.floor(Math.random()*ANIMAIS.length)]+' '+(1+Math.floor(Math.random()*99))};
+$('#btnEntrar').onclick=async()=>{const m=$('#turmaMsg');m.className='res';m.textContent='Entrando...';
+  try{const r=await rpc('entrar_turma',{p_codigo:$('#inCodigo').value,p_apelido:$('#inApelido').value});
+    turma={aluno:r.aluno,token:r.token,nome:r.turma,apelido:$('#inApelido').value.trim()};salvarTurma();tarefaVista=0;aplicarTarefa(r);enviarProgresso();m.textContent='';$('#dlgTurma').close()}
+  catch(e){m.textContent='Ops: '+e.message}};
+$('#btnSair').onclick=()=>{turma=null;salvarTurma();$('#avisoProf').hidden=true};
+function compactarTracos(){const o=[];let a=null;   // junta os passinhos em retas (cabe no banco e o professor vê o desenho)
+  for(const g of tracos){const x=[g[0],g[1],g[2],g[3]];if(a&&Math.hypot(x[0]-a[2],x[1]-a[3])<.05&&Math.abs((a[2]-a[0])*(x[3]-x[1])-(a[3]-a[1])*(x[2]-x[0]))<.02*Math.hypot(a[2]-a[0],a[3]-a[1])*Math.hypot(x[2]-x[0],x[3]-x[1])+1e-6)a[2]=x[2],a[3]=x[3];else{a=x;o.push(a)}}
+  return o.slice(0,300).map(s=>s.map(v=>Math.round(v*10)/10))}
+async function enviarProgresso(feita,est){if(!turma||missao<0||!tentativas)return;
+  try{const r=await rpc('registrar',{p_aluno:turma.aluno,p_token:turma.token,p_nivel:nivel,p_missao:missao,p_estrelas:feita?est:0,p_feita:!!feita,p_tentativas:tentativas,p_cmds:$('#cmds').textContent.slice(0,8000),p_desenho:compactarTracos()});aplicarTarefa(r)}catch(e){}}
+function aplicarTarefa(r){if(!r||!r.tarefa_nivel||r.tarefa_versao===tarefaVista)return;
+  tarefaAtual=r;const m=NIVEIS[r.tarefa_nivel]&&NIVEIS[r.tarefa_nivel].missoes[r.tarefa_missao];if(!m)return;
+  $('#avisoTxt').textContent='👩‍🏫 Seu professor pediu: '+NIVEIS[r.tarefa_nivel].nome+' · '+m.t;$('#avisoProf').hidden=false}
+$('#avisoIr').onclick=()=>{const r=tarefaAtual;if(!r)return;tarefaVista=r.tarefa_versao;try{localStorage.setItem('lite-tarefa-versao',tarefaVista)}catch(e){}$('#avisoProf').hidden=true;
+  if(r.tarefa_nivel===nivel)escolherMissao(r.tarefa_missao);else mudarNivel(r.tarefa_nivel,r.tarefa_missao);aba('p')};
+setInterval(async()=>{if(!turma||document.hidden)return;try{aplicarTarefa(await rpc('tarefa',{p_aluno:turma.aluno,p_token:turma.token}))}catch(e){}},8000);
+
 // ===== App instalável (PWA): funciona offline depois de aberto uma vez =====
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 let convite=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();convite=e;$('#btnInstalar').hidden=false});
@@ -774,8 +830,9 @@ function iniciar(){
   abrirPaleta();new ResizeObserver(()=>Blockly.svgResize(ws)).observe($('#blocos'));
   mostrarComandos();barraNiveis();
   escolherMissao(PARAMS.has('missao')&&MISSOES[+PARAMS.get('missao')]?+PARAMS.get('missao'):primeiraPendente(),true);
+  mostrarTurma();if(PARAMS.get('turma')&&!turma){$('#inCodigo').value=PARAMS.get('turma').toUpperCase().slice(0,5);$('#dlgTurma').showModal()}
   let visto=false;try{visto=!!localStorage.getItem('lite-visto');localStorage.setItem('lite-visto','1')}catch(e){visto=true}
-  if(!visto&&!PARAMS.has('travar'))$('#dlgAjuda').showModal();
+  if(!visto&&!PARAMS.has('travar')&&!$('#dlgTurma').open)$('#dlgAjuda').showModal();
   if(location.protocol==='http:')$('#cartaoEnviar').open=true}   // ?nivel=2&missao=1 abre a tarefa
 iniciar();
 </script>

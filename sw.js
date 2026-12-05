@@ -1,8 +1,8 @@
 // Service worker do Dummy Lite: guarda a página e o Blockly no aparelho, para o app abrir offline depois da primeira vez.
 // Mudou qualquer arquivo da lista? Aumente a VERSAO para os aparelhos baixarem a versão nova.
-const VERSAO = 'dummy-lite-v9';
+const VERSAO = 'dummy-lite-v10';
 const ARQUIVOS = [
-  './', './simulador.html', './manifest.webmanifest',
+  './', './simulador.html', './professor.html', './missoes.json', './manifest.webmanifest',
   './vendor/blockly/blockly.min.js', './vendor/blockly/pt-br.js',
   './vendor/blockly/media/sprites.png', './vendor/blockly/media/sprites.svg', './vendor/blockly/media/dropdown-arrow.svg',
   './vendor/blockly/media/handopen.cur', './vendor/blockly/media/handclosed.cur', './vendor/blockly/media/handdelete.cur',

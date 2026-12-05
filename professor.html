@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0C7C7E">
+<link rel="icon" href="icones/icone-192.png">
+<title>Painel do professor · Dummy Lite</title>
+<style>
+:root{
+  --bg:#EAF3F2; --panel:#FFFFFF; --fg:#14211F; --muted:#506466; --line:#CFE0DF;
+  --accent:#0C7C7E; --accent-ink:#FFFFFF; --warm:#D94A07; --good:#1B8A4B; --good-ink:#FFFFFF; --star:#F5A623;
+  --font:ui-rounded,'SF Pro Rounded','Nunito','Quicksand','Varela Round','Segoe UI',system-ui,-apple-system,Roboto,sans-serif; --mono:ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0D1415; --panel:#152021; --fg:#E3EEEC; --muted:#92A9A9; --line:#2A3C3E; --accent:#3FC9C4; --accent-ink:#04201F; --warm:#FF7A3D; --good:#4CCB84; --good-ink:#04180D; --star:#FFC857; color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font:16px/1.4 var(--font);margin:0}
+header{background:var(--accent);color:var(--accent-ink);padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{margin:0;font-size:20px;flex:1}
+main{max-width:1200px;margin:0 auto;padding:14px 16px 40px;display:flex;flex-direction:column;gap:14px}
+.cartao{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+h2{margin:0;font-size:18px}h3{margin:0;font-size:16px}
+.btn{font:inherit;font-weight:700;font-size:15px;border:2px solid var(--line);background:var(--panel);color:var(--fg);border-radius:12px;padding:8px 14px;cursor:pointer;min-height:40px}
+.btn.principal{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.perigo{color:var(--warm);border-color:var(--warm)}
+.btn:disabled{opacity:.5}
+input,select{font:inherit;font-size:16px;padding:8px 10px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);min-width:0}
+.linha{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.dica{color:var(--muted);font-size:14px;margin:0}
+.erro{color:var(--warm);font-weight:700;margin:0}
+.turmas{display:flex;gap:8px;flex-wrap:wrap}
+.turma-b{border:2px solid var(--line);background:var(--panel);color:var(--fg);border-radius:14px;padding:8px 14px;cursor:pointer;font:inherit;font-weight:700;text-align:left}
+.turma-b.sel{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
+.turma-b small{display:block;font-weight:600;color:var(--muted)}
+.codigo{font-size:44px;font-weight:900;letter-spacing:.12em;color:var(--accent);line-height:1}
+.grade{overflow:auto;border:2px solid var(--line);border-radius:14px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+th{background:var(--bg);position:sticky;top:0;font-weight:700}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--panel);font-weight:700;z-index:1}
+th.alvo{background:var(--warm);color:#fff}
+td.c{cursor:pointer;font-size:15px;min-width:52px}
+td.c:hover{background:color-mix(in srgb,var(--accent) 14%,var(--panel))}
+.c3{color:var(--star)}.c0{color:var(--muted)}
+.on{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--line);margin-right:6px}
+.on.v{background:var(--good)}
+.resumo td{font-weight:700;color:var(--muted);background:var(--bg)}
+dialog{border:2px solid var(--line);border-radius:18px;background:var(--panel);color:var(--fg);width:min(720px,94vw);max-height:90vh;padding:16px;overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+pre{margin:0;padding:8px 10px;background:var(--bg);border:1px solid var(--line);border-radius:10px;font:13px/1.4 var(--mono);max-height:220px;overflow:auto}
+canvas{width:100%;max-width:420px;border:2px solid var(--line);border-radius:12px;background:#fff}
+details>summary{cursor:pointer;font-weight:700}
+.plano h4{margin:8px 0 0;color:var(--accent);font-size:14px}.plano p{margin:2px 0}
+.link{font-family:var(--mono);font-size:14px;word-break:break-all}
+@media print{header,.btn,.turmas{display:none}}
+</style>
+</head>
+<body>
+<header><h1>👩‍🏫 Painel do professor · Dummy Lite</h1><a class="btn" href="./" style="text-decoration:none">← Voltar ao app</a></header>
+<main>
+  <section class="cartao" id="sTurmas">
+    <h2>Minhas turmas</h2>
+    <div class="turmas" id="listaTurmas"></div>
+    <div class="linha">
+      <input id="novoNome" maxlength="60" placeholder="Nome da nova turma (ex.: 3º A manhã)" style="flex:1 1 220px">
+      <button class="btn principal" id="btnCriar">➕ Criar turma</button>
+    </div>
+    <details><summary>Abrir uma turma que já existe (em outro aparelho)</summary>
+      <div class="linha" style="margin-top:8px"><input id="abrirCodigo" maxlength="5" placeholder="Código" style="width:110px;text-transform:uppercase"><input id="abrirChave" placeholder="Chave secreta" style="flex:1 1 220px"><button class="btn" id="btnAbrir">Abrir</button></div>
+    </details>
+    <p class="erro" id="erroGeral"></p>
+    <p class="dica">🔒 Os alunos entram só com <b>código da turma + apelido</b> (sem nome real, e-mail ou senha). A <b>chave secreta</b> da turma fica só neste navegador: guarde-a para abrir o painel em outro aparelho.</p>
+  </section>
+
+  <section id="sPainel" hidden style="display:flex;flex-direction:column;gap:14px">
+    <div class="cartao">
+      <div class="linha" style="justify-content:space-between;align-items:flex-start">
+        <div><h2 id="pNome"></h2><p class="dica">Código para os alunos:</p><div class="codigo" id="pCodigo"></div></div>
+        <div style="flex:1 1 280px"><p class="dica">Link para os alunos (já com o código):</p><div class="link" id="pLink"></div>
+          <div class="linha" style="margin-top:6px"><button class="btn" id="btnCopiarLink">📋 Copiar link</button><button class="btn" id="btnCopiarChave">🔑 Copiar chave secreta</button></div></div>
+      </div>
+    </div>
+
+    <div class="cartao">
+      <h2>📌 Passar tarefa para a turma</h2>
+      <div class="linha">
+        <select id="selNivel"></select><select id="selMissao" style="flex:1 1 240px"></select>
+        <button class="btn principal" id="btnTarefa">Passar para a turma</button>
+        <button class="btn" id="btnSemTarefa">Limpar tarefa</button>
+      </div>
+      <p class="dica" id="tarefaAtual"></p>
+      <details class="plano"><summary>👩‍🏫 Plano de aula desta missão</summary><div id="planoMissao"></div></details>
+    </div>
+
+    <div class="cartao">
+      <div class="linha" style="justify-content:space-between"><h2>📊 Progresso <span class="dica" id="atualizado"></span></h2>
+        <label class="linha">Nível: <select id="selVer"></select></label></div>
+      <div class="grade"><table id="tabela"></table></div>
+      <p class="dica">⭐ = estrelas da missão (3 = acertou de primeira) · …N = tentou N vezes e ainda não conseguiu · · = ainda não tentou · número de tentativas na dica ao passar o mouse · toque numa célula para ver os blocos e o desenho do aluno · a coluna laranja é a tarefa passada.</p>
+    </div>
+    <div class="cartao"><button class="btn perigo" id="btnApagar">🗑️ Apagar esta turma e todos os dados dos alunos</button></div>
+  </section>
+</main>
+
+<dialog id="dlgProg">
+  <div class="linha" style="justify-content:space-between"><h2 id="dpTit"></h2><button class="btn" onclick="this.closest('dialog').close()">✖</button></div>
+  <p class="dica" id="dpInfo"></p>
+  <div class="linha" style="align-items:flex-start"><canvas id="dpCv" width="420" height="300"></canvas><div style="flex:1 1 220px"><h3>Comandos enviados</h3><pre id="dpCmds"></pre></div></div>
+  <div class="linha" style="margin-top:10px"><button class="btn perigo" id="dpRemover">Remover este aluno da turma</button></div>
+</dialog>
+
+<script>
+const $=s=>document.querySelector(s);
+// Mesmos valores do app (simulador.html). A chave "publishable" é pública por natureza: os dados só saem por funções que exigem a chave secreta da turma.
+const NUVEM={url:'https://srizisgwofjwoldxxblg.supabase.co',key:'sb_publishable_GIqFMfFG-wszBzMISiYGIA_yKZG--0E'};
+const APP_URL=location.origin+location.pathname.replace(/[^/]*$/,'');
+async function rpc(fn,args){const r=await fetch(NUVEM.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:NUVEM.key,'Content-Type':'application/json'},body:JSON.stringify(args)});
+  const t=await r.json().catch(()=>null);if(!r.ok)throw new Error((t&&t.message)||'sem resposta do servidor');return t}
+const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+let MIS=null,turmas=[],atual=null,dados=null,timer=null;
+try{turmas=JSON.parse(localStorage.getItem('prof-turmas')||'[]')}catch(e){}
+const salvar=()=>{try{localStorage.setItem('prof-turmas',JSON.stringify(turmas))}catch(e){}};
+const erro=t=>{$('#erroGeral').textContent=t||''};
+
+function listar(){const l=$('#listaTurmas');l.innerHTML='';
+  if(!turmas.length)l.innerHTML='<p class="dica">Nenhuma turma ainda. Crie a primeira abaixo.</p>';
+  turmas.forEach(t=>{const b=document.createElement('button');b.className='turma-b'+(atual&&atual.codigo===t.codigo?' sel':'');b.innerHTML=`${esc(t.nome)}<small>código ${esc(t.codigo)}</small>`;b.onclick=()=>abrir(t);l.appendChild(b)})}
+$('#btnCriar').onclick=async()=>{erro();const nome=$('#novoNome').value.trim();if(!nome){erro('Dê um nome para a turma.');return}
+  try{const r=await rpc('criar_turma',{p_nome:nome});const t={codigo:r.codigo,chave:r.chave,nome};turmas.push(t);salvar();$('#novoNome').value='';abrir(t)}catch(e){erro('Não consegui criar: '+e.message)}};
+$('#btnAbrir').onclick=async()=>{erro();const codigo=$('#abrirCodigo').value.trim().toUpperCase(),chave=$('#abrirChave').value.trim();
+  try{const r=await rpc('prof_painel',{p_codigo:codigo,p_chave:chave});const t={codigo,chave,nome:r.turma.nome};if(!turmas.some(x=>x.codigo===codigo)){turmas.push(t);salvar()}abrir(t)}catch(e){erro('Não abriu: '+e.message)}};
+
+async function abrir(t){atual=t;listar();$('#sPainel').hidden=false;$('#pNome').textContent=t.nome;$('#pCodigo').textContent=t.codigo;
+  const link=APP_URL+'?turma='+t.codigo;$('#pLink').textContent=link;await atualizar();clearInterval(timer);timer=setInterval(()=>{if(!document.hidden)atualizar()},5000)}
+const copiar=(t,b)=>{navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>{const o=b.textContent;b.textContent='✅ Copiado';setTimeout(()=>b.textContent=o,1500)})};
+$('#btnCopiarLink').onclick=e=>copiar($('#pLink').textContent,e.target);
+$('#btnCopiarChave').onclick=e=>copiar(atual.chave,e.target);
+
+async function atualizar(){if(!atual)return;
+  try{dados=await rpc('prof_painel',{p_codigo:atual.codigo,p_chave:atual.chave});erro();desenharTabela();
+    $('#atualizado').textContent='· atualizado '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    const tn=dados.turma.tarefa_nivel;$('#tarefaAtual').textContent=tn?`Tarefa atual: ${MIS[tn].nome} · ${MIS[tn].missoes[dados.turma.tarefa_missao].t}`:'Nenhuma tarefa passada: os alunos escolhem livremente.'}
+  catch(e){erro('Sem conexão com o servidor: '+e.message)}}
+
+function desenharTabela(){const nv=+$('#selVer').value||1,ms=MIS[nv].missoes,T=dados.turma,alunos=dados.alunos,agora=new Date(dados.agora).getTime();
+  let h='<tr><th>Aluno</th>'+ms.map((m,i)=>`<th class="${T.tarefa_nivel===nv&&T.tarefa_missao===i?'alvo':''}" title="${esc(m.t)}">${i+1}<br>${esc(m.i)}</th>`).join('')+'<th>⭐ total</th></tr>';
+  alunos.forEach(a=>{const por={};let tot=0;a.progresso.forEach(p=>{if(p.nivel===nv)por[p.missao]=p;tot+=p.estrelas});
+    const on=agora-new Date(a.visto_em).getTime()<25000;
+    h+=`<tr><td><span class="on ${on?'v':''}" title="${on?'com a página aberta agora':'visto '+new Date(a.visto_em).toLocaleTimeString('pt-BR')}"></span>${esc(a.apelido)}</td>`+
+      ms.map((m,i)=>{const p=por[i];const txt=!p?'·':p.feita?`<span class="c3">${'⭐'.repeat(p.estrelas||1)}</span>`:'<span class="c0">…'+p.tentativas+'</span>';
+        return `<td class="c" data-a="${a.id}" data-m="${i}" title="${p?p.tentativas+' tentativa(s)':'ainda não tentou'}">${txt}</td>`}).join('')+`<td><b>${tot}</b></td></tr>`});
+  if(!alunos.length)h+=`<tr><td colspan="${ms.length+2}" class="dica" style="text-align:center;padding:20px">Nenhum aluno entrou ainda. Mostre o código <b>${esc(T.codigo)}</b> ou o link.</td></tr>`;
+  else h+='<tr class="resumo"><td>Feitas</td>'+ms.map((m,i)=>`<td>${alunos.filter(a=>a.progresso.some(p=>p.nivel===nv&&p.missao===i&&p.feita)).length}/${alunos.length}</td>`).join('')+'<td></td></tr>';
+  $('#tabela').innerHTML=h;
+  document.querySelectorAll('td.c').forEach(td=>td.onclick=()=>verPrograma(td.dataset.a,nv,+td.dataset.m))}
+$('#selVer').onchange=()=>dados&&desenharTabela();
+
+async function verPrograma(id,nv,m){const a=dados.alunos.find(x=>x.id===id);const mi=MIS[nv].missoes[m];
+  $('#dpTit').textContent=`${a.apelido} · ${MIS[nv].nome} · ${mi.t}`;$('#dpInfo').textContent='Carregando...';$('#dpCmds').textContent='';
+  $('#dpRemover').onclick=async()=>{if(!confirm('Remover '+a.apelido+' e os dados dele?'))return;try{await rpc('prof_remover_aluno',{p_codigo:atual.codigo,p_chave:atual.chave,p_aluno:id});$('#dlgProg').close();atualizar()}catch(e){erro(e.message)}};
+  $('#dlgProg').showModal();const cv=$('#dpCv'),g=cv.getContext('2d');desenharFolha(g,cv,null);
+  try{const r=await rpc('prof_programa',{p_codigo:atual.codigo,p_chave:atual.chave,p_aluno:id,p_nivel:nv,p_missao:m});
+    if(!r){$('#dpInfo').textContent='Este aluno ainda não tentou esta missão.';return}
+    $('#dpInfo').textContent=(r.feita?'✅ Feita, '+'⭐'.repeat(r.estrelas||1)+' · ':'Ainda não conseguiu · ')+r.tentativas+' tentativa(s) · última em '+new Date(r.em).toLocaleString('pt-BR');
+    $('#dpCmds').textContent=r.cmds||'(vazio)';desenharFolha(g,cv,r.desenho)}
+  catch(e){$('#dpInfo').textContent='Erro: '+e.message}}
+function desenharFolha(g,cv,segs){   // folha 29,7 x 21 cm (as mesmas medidas do app), vista de cima
+  const W=cv.width,H=cv.height,k=W/29.7;g.fillStyle='#fff';g.fillRect(0,0,W,H);g.strokeStyle='#d6dede';g.lineWidth=.5;
+  for(let x=0;x<=29;x++){g.beginPath();g.moveTo(x*k,0);g.lineTo(x*k,21*k);g.stroke()}for(let y=0;y<=21;y++){g.beginPath();g.moveTo(0,H-y*k);g.lineTo(W,H-y*k);g.stroke()}
+  g.strokeStyle='#8fb9ba';g.lineWidth=1;for(let x=5;x<=25;x+=4){g.beginPath();g.moveTo(x*k,H-3*k);g.lineTo(x*k,H-19*k);g.stroke()}for(let y=3;y<=19;y+=4){g.beginPath();g.moveTo(5*k,H-y*k);g.lineTo(25*k,H-y*k);g.stroke()}
+  if(!segs)return;g.strokeStyle='#1d3fbf';g.lineWidth=3;g.lineCap='round';segs.forEach(s=>{g.beginPath();g.moveTo(s[0]*k,H-s[1]*k);g.lineTo(s[2]*k,H-s[3]*k);g.stroke()})}
+
+// ----- tarefa -----
+function planoDe(nv,m){const p=MIS[nv].missoes[m].plano,mi=MIS[nv].missoes[m],ab=MIS[nv].abertura;
+  $('#planoMissao').innerHTML=`<p><b>${esc(mi.i)} ${esc(mi.d)}</b></p>`+(p?`<h4>🎯 O que aprende</h4><p>${esc(p[0])}</p><h4>✋ Antes do app (sem tela)</h4><p>${esc(p[1])}</p><h4>💬 Perguntas durante</h4><p>${esc(p[2])}</p><h4>🏁 Fechamento</h4><p>${esc(p[3])}</p>`:'')+`<h4>📚 Abertura do ${esc(MIS[nv].nome)}: ${esc(ab.tempo)}</h4><p>${esc(ab.abertura)}</p>`}
+function montarMissoes(){const nv=+$('#selNivel').value;$('#selMissao').innerHTML=MIS[nv].missoes.map((m,i)=>`<option value="${i}">${i+1}. ${esc(m.i)} ${esc(m.t)}</option>`).join('');planoDe(nv,0)}
+$('#selNivel').onchange=montarMissoes;$('#selMissao').onchange=()=>planoDe(+$('#selNivel').value,+$('#selMissao').value);
+$('#btnTarefa').onclick=async()=>{try{await rpc('prof_tarefa',{p_codigo:atual.codigo,p_chave:atual.chave,p_nivel:+$('#selNivel').value,p_missao:+$('#selMissao').value});atualizar()}catch(e){erro(e.message)}};
+$('#btnSemTarefa').onclick=async()=>{try{await rpc('prof_tarefa',{p_codigo:atual.codigo,p_chave:atual.chave,p_nivel:null,p_missao:null});atualizar()}catch(e){erro(e.message)}};
+$('#btnApagar').onclick=async()=>{if(!confirm('Apagar a turma "'+atual.nome+'" e TODOS os dados dos alunos? Não dá para desfazer.'))return;
+  try{await rpc('prof_apagar_turma',{p_codigo:atual.codigo,p_chave:atual.chave});turmas=turmas.filter(t=>t.codigo!==atual.codigo);salvar();clearInterval(timer);atual=null;$('#sPainel').hidden=true;listar()}catch(e){erro(e.message)}};
+
+(async()=>{
+  try{MIS=await (await fetch('missoes.json')).json()}catch(e){erro('Não consegui carregar as missões (missoes.json).');return}
+  const ks=Object.keys(MIS);$('#selNivel').innerHTML=$('#selVer').innerHTML=ks.map(k=>`<option value="${k}">${esc(MIS[k].nome)}</option>`).join('');montarMissoes();listar();
+  if(turmas.length===1)abrir(turmas[0])})();
+</script>
+</body>
+</html>
