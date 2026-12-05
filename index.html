@@ -273,6 +273,12 @@ if(typeof Blockly==='undefined'){
     </div>
     <p class="d-msg" id="dMsg" aria-live="polite"></p>
     <div class="linha" style="justify-content:center"><button class="btn verde" id="dLargada">🏁 LARGADA</button></div>
+    <details id="dReal" style="margin-top:10px"><summary>🤖 Duelo nos braços de verdade (USB)</summary>
+      <p class="dica">Dois Dummy Lite ligados por USB <b>neste computador</b> (Chrome ou Edge). Cada braço roda o programa da sua equipe e <b>mede o próprio tempo</b>. A largada vai aos dois ao mesmo tempo. Se não largar nos dois, ligue o botão do árbitro (GPIO 17) em paralelo nos dois braços.</p>
+      <div class="linha"><button class="btn pequeno" id="dConA"></button><button class="btn pequeno" id="dConB"></button></div>
+      <p class="dica" id="dRealEstado" aria-live="polite"></p>
+      <div class="linha"><button class="btn principal" id="dLargadaReal" disabled>🏁 Largar nos braços</button><button class="btn pequeno" id="dParaReal2">⏹ Parar os braços</button></div>
+    </details>
     <div id="dResultado" hidden>
       <p class="res ok" id="dTexto" style="font-size:20px;text-align:center"></p>
       <div class="linha" id="dArbitro" style="justify-content:center"><span class="dica">Árbitro decide:</span><button class="btn pequeno" id="dArbA"></button><button class="btn pequeno" id="dArbE">🤝 empate</button><button class="btn pequeno" id="dArbB"></button></div>
@@ -1012,7 +1018,7 @@ function prontoDuelo(){
   if(duelo.vez===0){$('#res').className='ok';$('#res').textContent=e.nome+' está pronta! Passem o aparelho para '+duelo.eq[1].nome+'.';montarEquipe(1)}
   else abrirCorrida(true)}
 function abrirCorrida(nova){
-  $('#dArbitro').hidden=$('#dRever').hidden=$('#dNova').hidden=!!net;$('#dLargada').textContent=net?'🏁 LARGADA (qualquer equipe)':'🏁 LARGADA';
+  $('#dArbitro').hidden=$('#dRever').hidden=$('#dNova').hidden=!!net;$('#dReal').hidden=!('serial' in navigator)||!!net;atualizarReal();$('#dLargada').textContent=net?'🏁 LARGADA (qualquer equipe)':'🏁 LARGADA';
   $('#barraDuelo').hidden=true;const m=DUELOS[duelo.m];duelo.sim=duelo.eq.map(e=>simularDuelo(e.cmds,m));if(nova)duelo.venc=undefined;atualizarPlacar();
   $('#dFase1').hidden=true;$('#dFase2').hidden=false;
   [0,1].forEach(i=>{$('#dNome'+i).textContent=duelo.eq[i].nome;$('#dNome'+i).style.color=EQ_COR[i];$('#dEst'+i).textContent=duelo.eq[i].blocos+' blocos';desenharDuelo($('#dCv'+i),m,duelo.sim[i].frames[0],EQ_COR[i],duelo.eq[i].nome)});
@@ -1058,6 +1064,59 @@ $('#dOutra').onclick=()=>{if(net){chamar('duelo_outra',{p_rodada:duelo.rodada}).
 $('#dNova').onclick=()=>{abrirDuelo()};
 $('#dlgDuelo').addEventListener('close',()=>cancelAnimationFrame(duelo.raf));
 
+
+
+// ----- Duelo com dois braços de verdade (etapa 3): o computador do árbitro liga os dois Dummy Lite por USB (Web Serial, duas portas) -----
+// Cada braço recebe "repouso" e "aguardar largada"; quando os DOIS avisam "aguardando", o app manda "largada" aos dois na mesma hora. Cada braço faz a contagem
+// 3-2-1 sozinho (mesmos 3 s), roda as linhas do seu programa e responde "tempo S" (o relógio é do próprio braço, desde o fim da contagem).
+// O app não enxerga a tampinha: o árbitro confirma quem chegou ao alvo (botões 🏆/🤝) e o resultado automático só compara os tempos.
+class BracoUsb{
+  constructor(){this.porta=null;this.w=null;this.buf='';this.espera=null;this.aoLinha=null;this.aoMudar=()=>{}}
+  async conectar(){this.porta=await navigator.serial.requestPort();await this.porta.open({baudRate:115200});
+    const enc=new TextEncoderStream();enc.readable.pipeTo(this.porta.writable).catch(()=>{});this.w=enc.writable.getWriter();this.ler();await espera(1500);this.pronto=true;this.aoMudar()}   // o ESP32 pode reiniciar ao abrir a porta: só vale como conectado depois de 1,5 s
+  async ler(){const dec=new TextDecoderStream();this.porta.readable.pipeTo(dec.writable).catch(()=>{});const r=dec.readable.getReader();
+    try{for(;;){const{value,done}=await r.read();if(done)break;this.buf+=value;let i;while((i=this.buf.indexOf('\n'))>=0){this.linha(this.buf.slice(0,i).trim());this.buf=this.buf.slice(i+1)}}}catch(e){}
+    this.w=null;this.porta=null;this.pronto=false;this.aoMudar()}
+  linha(l){if(this.aoLinha)this.aoLinha(l);
+    if(this.espera&&(l==='ok'||l.startsWith('erro')||l==='parei')){const e=this.espera;this.espera=null;clearTimeout(e.t);e.res(l==='ok'?'':l.replace(/^erro: /,''))}}
+  enviar(c,ms=60000){return new Promise(res=>{this.espera={res,t:setTimeout(()=>{this.espera=null;res('o braço não respondeu')},ms)};this.w.write(c+'\n')})}
+  escrever(c){return this.w.write(c+'\n')}
+  get conectado(){return !!this.w&&this.pronto===true}}
+duelo.bracos=[new BracoUsb(),new BracoUsb()];duelo.real=false;
+function atualizarReal(){const [A,B]=duelo.bracos;
+  [['#dConA',A,0],['#dConB',B,1]].forEach(([id,b,i])=>{$(id).textContent=(b.conectado?'✅ ':'🔌 ')+'Braço de '+duelo.eq[i].nome})
+  $('#dLargadaReal').disabled=!(A.conectado&&B.conectado)||duelo.real||!duelo.eq[0].cmds;
+  if(!$('#dRealEstado').textContent)$('#dRealEstado').textContent='Conecte os dois braços (um de cada vez) e aperte "Largar nos braços".'}
+duelo.bracos.forEach(b=>b.aoMudar=atualizarReal);
+const msgReal=t=>$('#dRealEstado').textContent=t;
+[0,1].forEach(i=>$(i?'#dConB':'#dConA').onclick=async()=>{const b=duelo.bracos[i];
+  if(b.conectado){msgReal('Esse braço já está conectado.');return}
+  try{msgReal('Escolha a porta do braço de '+duelo.eq[i].nome+'...');await b.conectar();msgReal('Conectado: braço de '+duelo.eq[i].nome+'.')}catch(e){msgReal('Não conectou: '+(e.message||e))}atualizarReal()});
+async function largarReais(){
+  const arms=duelo.bracos,m=DUELOS[duelo.m];if(duelo.real||!arms.every(b=>b.conectado))return;duelo.real=true;atualizarReal();
+  $('#dLargada').disabled=true;$('#dResultado').hidden=true;ctxAudio();
+  const res=[{erro:'',tempo:null},{erro:'',tempo:null}],aguardando=[false,false];
+  const marcar=(i,t)=>$('#dEst'+i).textContent=t;
+  try{
+    arms.forEach((b,i)=>b.aoLinha=l=>{if(l==='aguardando')aguardando[i]=true;if(l.startsWith('tempo '))res[i].tempo=parseFloat(l.slice(6))});
+    $('#dMsg').textContent='Preparando os braços...';
+    for(let i=0;i<2;i++){const e=await arms[i].enviar('repouso');if(e)throw new Error('braço de '+duelo.eq[i].nome+': '+e)}
+    const contagem=arms.map(b=>b.enviar('aguardar largada',330000));   // responde "ok" só depois da contagem
+    const ini=Date.now();while(!(aguardando[0]&&aguardando[1])){if(Date.now()-ini>8000)throw new Error('um dos braços não ficou esperando a largada (confira o firmware)');await espera(20)}
+    $('#dMsg').textContent='3... 2... 1... (contagem nos braços)';
+    await Promise.all([arms[0].escrever('largada'),arms[1].escrever('largada')]);   // a mesma hora para os dois
+    const rodar=async i=>{const b=arms[i];let e=await contagem[i];if(!e){marcar(i,'correndo...');
+        for(const l of duelo.eq[i].cmds){e=await b.enviar(l);if(e)break}
+        if(!e){await b.enviar('tempo')}}
+      res[i].erro=e;marcar(i,res[i].erro?'⚠ '+res[i].erro:'🏁 '+fmtS(res[i].tempo)+' · '+duelo.eq[i].blocos+' blocos')};
+    await Promise.all([rodar(0),rodar(1)]);
+    duelo.sim=duelo.sim.map((s,i)=>({...s,ok:!res[i].erro&&res[i].tempo!=null,erro:res[i].erro,tempo:res[i].tempo??0}));
+    duelo.venc=undefined;mostrarResultado();
+    $('#dTexto').textContent+=' (tempos medidos pelos braços; o árbitro confirma se a tampinha chegou)'}
+  catch(e){$('#dMsg').textContent='Ops: '+e.message;arms.forEach(b=>{try{b.escrever('parar')}catch(x){}})}
+  finally{arms.forEach(b=>b.aoLinha=null);duelo.real=false;$('#dLargada').disabled=false;atualizarReal()}}
+$('#dLargadaReal').onclick=largarReais;
+$('#dParaReal2').onclick=()=>duelo.bracos.forEach(b=>{if(b.conectado)b.escrever('parar')});
 
 // ----- Duelo em dois aparelhos (etapa 2): cada equipe no seu aparelho, sincronizados pelo Supabase (funções duelo_* em nuvem/duelo.sql) -----
 // Os dois aparelhos conversam por "sondagem" (a cada 1,5 s). O programa da outra equipe só chega quando as DUAS apertaram PRONTO.
