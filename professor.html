@@ -170,7 +170,7 @@ function desenharFolha(g,cv,segs){   // folha 29,7 x 21 cm (as mesmas medidas do
   const W=cv.width,H=cv.height,k=W/29.7;g.fillStyle='#fff';g.fillRect(0,0,W,H);g.strokeStyle='#d6dede';g.lineWidth=.5;
   for(let x=0;x<=29;x++){g.beginPath();g.moveTo(x*k,0);g.lineTo(x*k,21*k);g.stroke()}for(let y=0;y<=21;y++){g.beginPath();g.moveTo(0,H-y*k);g.lineTo(W,H-y*k);g.stroke()}
   g.strokeStyle='#8fb9ba';g.lineWidth=1;for(let x=5;x<=25;x+=4){g.beginPath();g.moveTo(x*k,H-3*k);g.lineTo(x*k,H-19*k);g.stroke()}for(let y=3;y<=19;y+=4){g.beginPath();g.moveTo(5*k,H-y*k);g.lineTo(25*k,H-y*k);g.stroke()}
-  if(!segs)return;g.strokeStyle='#1d3fbf';g.lineWidth=3;g.lineCap='round';segs.forEach(s=>{g.beginPath();g.moveTo(s[0]*k,H-s[1]*k);g.lineTo(s[2]*k,H-s[3]*k);g.stroke()})}
+  if(!segs)return;g.lineCap='round';const COR={vermelho:'#d62828',azul:'#1d4ed8',verde:'#2e9e44',amarelo:'#f2b705'};segs.forEach(s=>{g.strokeStyle=COR[s[4]]||'#1d3fbf';g.lineWidth=s[4]?k*.5:3;g.beginPath();g.moveTo(s[0]*k,H-s[1]*k);g.lineTo(s[2]*k,H-s[3]*k);g.stroke()})}
 
 // ----- tarefa -----
 function planoDe(nv,m){const p=MIS[nv].missoes[m].plano,mi=MIS[nv].missoes[m],ab=MIS[nv].abertura;

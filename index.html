@@ -245,6 +245,10 @@ const M={baseX:15,baseY:30,L1:15,L2:15}, OMBRO_FRENTE=45, LIM_OMBRO=[10,170], LI
 const REPOUSO=[15,19], INICIO=[5,3], CASA=4;                 // a casa do tapete tem 4 cm; o desenho começa no canto de baixo à esquerda
 const ZONA={x0:5,x1:25,y0:3,y1:19};                           // área de desenho: 5 x 4 casas
 const FOLHA={w:29.7,h:21}, PASSO=0.2, R_PONTA=1.0, R_TAMPA=1.5, CIRC_SEG=72;
+// ----- Modo pincel: porta-pincéis ao lado de cima da folha (mesmos valores do firmware: RACK_X/RACK_Y no braco_lite.ino) -----
+const RACK={y:22.15,x:[8,12,16,20]}, PINCEIS=['vermelho','azul','verde','amarelo'];
+const CORES={vermelho:'#d62828',azul:'#1d4ed8',verde:'#2e9e44',amarelo:'#f2b705'};
+const ESP_PINCEL=0.5;     // espaço entre as passadas do pincel ao pintar um pixel (cm): um pouco menos que a ponta da caneta pincel
 const ROSTOS={FELIZ:[0,102,102,0,129,66,60,0],TRISTE:[0,102,102,0,0,60,66,129],SURPRESO:[0,102,102,0,24,36,36,24],BRAVO:[129,102,102,0,0,60,66,0],
   AMOR:[0,102,255,255,255,126,60,24],SONO:[0,0,102,0,0,24,24,0],NEUTRO:[0,102,102,0,0,126,0,0]};   // iguais a rostos.h
 const DIGITOS_JS=[[16,48,16,16,16,16,56,0],[56,68,4,8,16,32,124,0],[120,4,4,56,4,4,120,0],[8,24,40,72,124,8,8,0],[124,64,120,4,4,68,56,0],[24,32,64,120,68,68,56,0],[124,4,8,16,32,32,32,0],[56,68,68,56,68,68,56,0]];DIGITOS_JS.forEach((d,i)=>ROSTOS['N'+(i+1)]=d);   // números 1 a 8 na matriz: iguais a DIGITOS em rostos.h
@@ -263,7 +267,7 @@ function cotovelo(x,y){const a=cinematicaPlana(x,y);if(!a)return null;const r1=(
 function retaPossivel(x0,y0,x1,y1){const n=Math.max(1,Math.floor(Math.hypot(x1-x0,y1-y0)/PASSO));for(let i=0;i<=n;i++)if(!cinematicaPlana(x0+(x1-x0)*i/n,y0+(y1-y0)*i/n))return false;return true}
 
 // ===== Estado da mesa =====
-const S={x:REPOUSO[0],y:REPOUSO[1],baixa:false,tool:'caneta',rosto:'NEUTRO',parar:false};
+const S={x:REPOUSO[0],y:REPOUSO[1],baixa:false,tool:'caneta',rosto:'NEUTRO',parar:false,pincel:null};
 let tracos=[], tampas=[], alvoTampa=null, atual=0, tremorAte=0;
 const cv=$('#mesa'),cx=cv.getContext('2d'),PX=20,OX=0,OY=-1;     // 20 px por cm; x de 0 a 30 cm, y de -1 a 32 cm
 const tx=x=>(x-OX)*PX, ty=y=>cv.height-(y-OY)*PX;
@@ -285,9 +289,9 @@ function render(){
   g.fillStyle='#d94a07';g.font='bold 14px sans-serif';g.fillText('▶ começo',tx(INICIO[0])-24,ty(INICIO[1])+22);
   if(alvoTampa){g.strokeStyle='#d94a07';g.lineWidth=3;g.setLineDash([6,5]);g.beginPath();g.arc(tx(alvoTampa[0]),ty(alvoTampa[1]),R_TAMPA*PX+4,0,7);g.stroke();g.setLineDash([])}
   if(alvoTraco){g.strokeStyle='rgba(217,74,7,.55)';g.lineWidth=5;g.setLineDash([8,7]);alvoTraco.forEach(s=>{g.beginPath();g.moveTo(tx(s[0]),ty(s[1]));g.lineTo(tx(s[2]),ty(s[3]));g.stroke()});g.setLineDash([])}
-  g.strokeStyle='#1d3fbf';g.lineWidth=3;g.lineCap='round';tracos.forEach(s=>{g.beginPath();g.moveTo(tx(s[0]),ty(s[1]));g.lineTo(tx(s[2]),ty(s[3]));g.stroke()});
+  g.lineCap='round';tracos.forEach(s=>{g.strokeStyle=s[4]?CORES[s[4]]:'#1d3fbf';g.lineWidth=s[4]?10:3;g.beginPath();g.moveTo(tx(s[0]),ty(s[1]));g.lineTo(tx(s[2]),ty(s[3]));g.stroke()});
   tampas.forEach(t=>{g.fillStyle='#c0392b';g.strokeStyle='#7b241c';g.lineWidth=2;g.beginPath();g.arc(tx(t.x),ty(t.y),R_TAMPA*PX,0,7);g.fill();g.stroke();g.fillStyle='#e6786b';g.beginPath();g.arc(tx(t.x),ty(t.y),R_TAMPA*PX*.55,0,7);g.fill()});
-  desenharCaixa(g);
+  desenharRack(g);desenharCaixa(g);
   const c=cotovelo(S.x,S.y)||[M.baseX,M.baseY-M.L1],tr=performance.now()<tremorAte?Math.sin(performance.now()/16)*5:0;   // tr: o braço treme ao bater
   const P=[[tx(M.baseX),ty(M.baseY)],[tx(c[0]),ty(c[1])],[tx(S.x),ty(S.y)]];
   const elo=(a,b,w,cor,dx,dy)=>{g.lineWidth=w;g.strokeStyle=cor;g.beginPath();g.moveTo(a[0]+(dx||0),a[1]+(dy||0));g.lineTo(b[0]+(dx||0),b[1]+(dy||0));g.stroke()};
@@ -297,8 +301,8 @@ function render(){
   elo(P[0],P[1],26,'#7a4a00');elo(P[0],P[1],20,'#f5a623');elo(P[0],P[1],5,'rgba(255,255,255,.5)',-4,-3);   // braço (amarelo-ouro)
   elo(P[1],P[2],22,'#7a4a00');elo(P[1],P[2],16,'#ffd166');elo(P[1],P[2],4,'rgba(255,255,255,.55)',-3,-2);   // antebraço (mais claro)
   bola(P[0],15,'#455a64');bola(P[1],12,'#607d8b');g.fillStyle='#cfd8dc';[P[0],P[1]].forEach(p=>{g.beginPath();g.arc(p[0],p[1],4,0,7);g.fill()});   // juntas com parafuso
-  const baixa=S.baixa,cor=baixa?(S.tool==='caneta'?'#1d3fbf':'#e67e22'):'#eceff1';          // ponta: a cor da caneta quando desce
-  if(S.tool==='caneta')bola(P[2],baixa?8:6,cor);else bola(P[2],baixa?R_PONTA*PX*.65:R_PONTA*PX*.5,cor);
+  const baixa=S.baixa,cor=S.pincel?CORES[S.pincel]:baixa?(S.tool==='caneta'?'#1d3fbf':'#e67e22'):'#eceff1';          // ponta: a cor da caneta quando desce
+  if(S.tool==='caneta')bola(P[2],S.pincel?(baixa?10:8):(baixa?8:6),cor);else bola(P[2],baixa?R_PONTA*PX*.65:R_PONTA*PX*.5,cor);
   g.restore();
   desenharFalas(g);
 }
@@ -380,6 +384,11 @@ function desenharFalas(g){   // brilhos e balãozinho do bip, por cima de tudo
     g.fillStyle='#fff';g.strokeStyle='#14211F';g.lineWidth=2;rr(g,bx,by-14,w,28,12);g.fill();g.stroke();
     g.fillStyle='#14211F';g.textAlign='left';g.fillText('♪ '+bipTexto,bx+8,by+6)}
   g.textAlign='start'}
+function desenharRack(g){   // porta-pincéis: uma canetinha em cada encaixe (o encaixe fica vazio enquanto o pincel está na mão do Dummy)
+  g.fillStyle='#7a5a32';g.strokeStyle='#4a3519';g.lineWidth=3;rr(g,tx(6),ty(23),16*PX,1.7*PX,10);g.fill();g.stroke();
+  PINCEIS.forEach((n,i)=>{const cx=tx(RACK.x[i]),cy=ty(RACK.y);g.fillStyle='#3a2a14';g.beginPath();g.arc(cx,cy,11,0,7);g.fill();
+    if(S.pincel!==n){g.fillStyle=CORES[n];g.strokeStyle='#14211F';g.lineWidth=2;rr(g,cx-6,cy-13,12,26,6);g.fill();g.stroke();g.fillStyle='rgba(255,255,255,.55)';g.fillRect(cx-3,cy-9,2.5,12)}
+    g.font='bold 11px sans-serif';g.fillStyle='#fff';g.textAlign='center';g.fillText(i+1,cx,cy+23);g.textAlign='start'})}
 const tremer=()=>{tremorAte=performance.now()+650;animar(0)};
 function animar(ms){animAte=performance.now()+ms;animMs=ms;(function f(){render();if(performance.now()<Math.max(animAte,bipAte,tremorAte))requestAnimationFrame(f)})()}
 // ===== Sons (bips): as mesmas notas de sons.h no firmware. Cada nota = [Hz, ms] =====
@@ -406,10 +415,16 @@ async function andarReto(id,x,y){
     const t1=performance.now(),d=Math.min(comp-feito,vel*(t1-t0)/1000);t0=t1;
     const sub=Math.max(1,Math.ceil(d/.25)),f0=feito;   // passinhos de no máximo 2,5 mm: a ponta não "atravessa" a tampinha
     for(let k=1;k<=sub;k++){const ax=S.x,ay=S.y,f=f0+d*k/sub;S.x=x0+(x-x0)*f/comp;S.y=y0+(y-y0)*f/comp;
-      if(S.baixa&&S.tool==='caneta')tracos.push([ax,ay,S.x,S.y]);empurrar();if(LAB&&Math.hypot(S.x-LAB.meta[0],S.y-LAB.meta[1])<.6)chegouMeta=true}
+      if(S.baixa&&S.tool==='caneta')tracos.push(S.pincel?[ax,ay,S.x,S.y,S.pincel]:[ax,ay,S.x,S.y]);empurrar();if(LAB&&Math.hypot(S.x-LAB.meta[0],S.y-LAB.meta[1])<.6)chegouMeta=true}
     feito+=d;render()}
   return true}
 async function ponta(id,desce){if(S.baixa===desce)return true;if(!$('#rapido').checked)await espera(250);if(id!==atual||S.parar)return false;S.baixa=desce;empurrar();render();return true}
+let pegadas=0;   // quantas vezes o Dummy pegou um pincel neste programa
+async function irAoRack(id,k){   // vai ao encaixe k; no Dummy de verdade, aqui ele espera alguém trocar o pincel e apertar INICIAR
+  const x=RACK.x[k],y=RACK.y;if(!retaPossivel(S.x,S.y,x,y))return 'o porta-pincéis está fora do alcance do braço';
+  if(!await ponta(id,false)||!await andarReto(id,x,y))return 'parei';
+  const antes=S.rosto;S.rosto='N'+(k+1);render();tocar('BIP',id);await espera($('#rapido').checked?150:900);S.rosto=antes;render();
+  return id!==atual||S.parar?'parei':''}
 async function execSim(id,linha){
   const p=linha.trim().split(/\s+/),c=p[0].toLowerCase(),n=p.slice(1).map(Number);
   if(c==='mover'||c==='linha'||c==='ir'){
@@ -428,6 +443,10 @@ async function execSim(id,linha){
     if(!await ponta(id,false)||!await andarReto(id,n[0]+n[2],n[1])||!await ponta(id,true))return 'parei';
     for(let i=1;i<=CIRC_SEG;i++)if(!await andarReto(id,...pt(i)))return 'parei';
     return await ponta(id,false)?'':'parei'}
+  if(c==='pincel'){const k=PINCEIS.indexOf((p[1]||'').toLowerCase());if(k<0)return 'pincel desconhecido (vermelho, azul, verde ou amarelo)';
+    if(S.pincel)return 'a mão do Dummy já tem o pincel '+S.pincel+': mande 🖌️ guardar antes';
+    const e=await irAoRack(id,k);if(e)return e;S.pincel=PINCEIS[k];pegadas++;render();return ''}
+  if(c==='guardar'){if(!S.pincel)return 'não tem pincel na mão do Dummy';const e=await irAoRack(id,PINCEIS.indexOf(S.pincel));if(e)return e;S.pincel=null;render();return ''}
   if(c==='repouso'){if(!await ponta(id,false))return 'parei';return await andarReto(id,REPOUSO[0],REPOUSO[1])?'':'parei'}
   if(c==='esperar'){if(isNaN(n[0]))return 'use esperar S';await espera($('#rapido').checked?30:n[0]*1000);return id!==atual||S.parar?'parei':''}
   if(c==='numero'){const k=n[0];if(!(k>=1&&k<=8))return 'use numero N (1 a 8)';S.rosto='N'+k;desenharRosto();return ''}
@@ -438,7 +457,7 @@ async function execSim(id,linha){
 // ===== Blocos (versão para os pequenos: só figuras) =====
 let ws=null;
 function definirBlocos(){
-  const cor={mover:'#4C97FF',ponta:'#3DB54A',rosto:'#9966FF',ctl:'#FF9F1A'},st={previousStatement:null,nextStatement:null};
+  const cor={mover:'#4C97FF',ponta:'#3DB54A',rosto:'#9966FF',ctl:'#FF9F1A',pincel:'#E84393'},st={previousStatement:null,nextStatement:null};
   const seta=(t,e,tip)=>({type:t,message0:e,...st,colour:cor.mover,tooltip:tip});
   Blockly.defineBlocksWithJsonArray([
     {type:'l_inicio',message0:'▶ começar',nextStatement:null,colour:cor.ctl,hat:'cap'},
@@ -446,6 +465,10 @@ function definirBlocos(){
     seta('l_ne','↗️','Uma casa na diagonal'),seta('l_se','↘️','Uma casa na diagonal'),seta('l_so','↙️','Uma casa na diagonal'),seta('l_no','↖️','Uma casa na diagonal'),
     {type:'l_descer',message0:'✏️ ⬇️',...st,colour:cor.ponta,tooltip:'Descer a ponta: agora desenha ou empurra'},
     {type:'l_subir',message0:'✏️ ⬆️',...st,colour:cor.ponta,tooltip:'Levantar a ponta: anda sem desenhar'},
+    {type:'l_pincel',message0:'🖌️ pegar o pincel %1',args0:[{type:'field_dropdown',name:'COR',options:[['🔴 vermelho','vermelho'],['🔵 azul','azul'],['🟢 verde','verde'],['🟡 amarelo','amarelo']]}],...st,colour:cor.pincel,tooltip:'O Dummy vai ao porta-pincéis e pega o pincel dessa cor. Só cabe um pincel na mão!'},
+    {type:'l_guardar',message0:'🖌️ guardar o pincel',...st,colour:cor.pincel,tooltip:'O Dummy devolve o pincel ao porta-pincéis'},
+    {type:'l_pintar',message0:'🟦 pintar aqui',...st,colour:cor.pincel,tooltip:'Pinta o quadradinho (pixel) onde o Dummy está, com o pincel da mão'},
+    {type:'l_pixel',message0:'🟦 pintar coluna %1 linha %2',args0:[{type:'field_dropdown',name:'COL',options:[1,2,3,4,5].map(n=>[''+n,''+n])},{type:'field_dropdown',name:'LIN',options:[1,2,3,4].map(n=>[''+n,''+n])}],...st,colour:cor.pincel,tooltip:'Pinta o pixel dessa coluna (da esquerda) e linha (de cima para baixo)'},
     {type:'l_circulo',message0:'⭕',...st,colour:cor.ponta,tooltip:'Desenhar um círculo em volta do ponto onde está'},
     {type:'l_som',message0:'🔊 %1',args0:[{type:'field_dropdown',name:'S',options:[['🔊 bip','BIP'],['😀 feliz','FELIZ'],['😢 triste','TRISTE'],['🏆 vitória','VITORIA']]}],...st,colour:cor.rosto,tooltip:'Tocar um som (bip)'},
     {type:'l_numero',message0:'🔢 %1',args0:[{type:'field_dropdown',name:'N',options:[1,2,3,4,5,6,7,8].map(n=>[''+n,''+n])}],...st,colour:cor.rosto,tooltip:'Mostrar um número (1 a 8) no rosto do Dummy'},
@@ -457,7 +480,7 @@ function definirBlocos(){
     {type:'l_repetir',message0:'🔁 %1 ×',args0:[{type:'field_dropdown',name:'N',options:[2,3,4,5,6].map(n=>[''+n,''+n])}],message1:'%1',args1:[{type:'input_statement',name:'FAZER'}],...st,colour:cor.ctl,tooltip:'Repetir'}])}
 // Paleta em categorias (como no Scratch): só aparecem as categorias que têm blocos no nível.
 const CATEGORIAS=[['Mover','#4C97FF',['l_andar','l_ir','l_frente','l_tras','l_esq','l_dir','l_ne','l_se','l_so','l_no']],
-  ['Caneta','#3DB54A',['l_descer','l_subir','l_circulo','l_quadrado']],['Rosto e som','#9966FF',['l_rosto','l_som','l_numero']],['Repetir','#FF9F1A',['l_repetir','l_repetir_n']]];
+  ['Caneta','#3DB54A',['l_descer','l_subir','l_circulo','l_quadrado']],['Rosto e som','#9966FF',['l_rosto','l_som','l_numero']],['Pincel','#E84393',['l_pincel','l_guardar','l_pintar','l_pixel']],['Repetir','#FF9F1A',['l_repetir','l_repetir_n']]];
 const toolboxDe=lista=>({kind:'categoryToolbox',contents:CATEGORIAS.map(([nome,colour,ts])=>({kind:'category',name:nome,colour,contents:ts.filter(t=>lista.includes(t)).map(t=>({kind:'block',type:t,gap:6}))})).filter(c=>c.contents.length)});
 function abrirPaleta(){try{const tb=ws.getToolbox();tb.getFlyout().autoClose=false;tb.selectItemByPosition(0)}catch(e){}}   // a paleta fica aberta, sem fechar ao clicar fora
 const PROG_INICIAL={blocks:{languageVersion:0,blocks:[{type:'l_inicio',x:20,y:16,deletable:false,next:{block:{type:'l_rosto',fields:{R:'FELIZ'}}}}]}};
@@ -465,9 +488,12 @@ const DIR={l_esq:[-1,0],l_dir:[1,0],l_frente:[0,1],l_tras:[0,-1],l_ne:[1,1],l_se
 // Blocos -> linhas de texto. Devolve {cmds:[{c,id}], aviso}
 function compilar(){
   const raiz=ws&&ws.getTopBlocks(false).find(b=>b.type==='l_inicio'),out=[];let aviso='';if(!raiz)return{cmds:out,aviso};
-  let [x,y]=INICIO,baixa=false;const add=(c,b)=>{if(out.length<600)out.push({c,id:b.id})};
+  let [x,y]=INICIO,baixa=false,mao=null;const add=(c,b)=>{if(out.length<600)out.push({c,id:b.id})};
   const dentro=(a,b)=>a>=ZONA.x0-.01&&a<=ZONA.x1+.01&&b>=ZONA.y0-.01&&b<=ZONA.y1+.01;
   add(`mover ${x} ${y}`,raiz);
+  const hachura=(c,l,b)=>{   // pinta o pixel (coluna c da esquerda, linha l de cima) em zigue-zague, de ponta a ponta
+    const xa=ZONA.x0+(c-1)*CASA+.25,xb=xa+CASA-.5,ya=ZONA.y1-l*CASA+.25,n=Math.round((CASA-.5)/ESP_PINCEL);
+    add(`mover ${xa} ${ya}`,b);add(`linha ${xb} ${ya}`,b);for(let k=1;k<=n;k++)add(`linha ${k%2?xa:xb} ${ya+k*ESP_PINCEL}`,b)};
   const seq=b=>{for(;b;b=b.getNextBlock())um(b)};
   const um=b=>{
     if(DIR[b.type]){const nx=x+DIR[b.type][0]*CASA,ny=y+DIR[b.type][1]*CASA;
@@ -492,6 +518,13 @@ function compilar(){
       case 'l_circulo':
         if(x-CASA<ZONA.x0-.01||x+CASA>ZONA.x1+.01||y-CASA<ZONA.y0-.01||y+CASA>ZONA.y1+.01){aviso='Cuidado: o círculo sai da folha.';break}
         add(`circulo ${x} ${y} ${CASA}`,b);x+=CASA;baixa=false;break;
+      case 'l_pincel':mao=b.getFieldValue('COR');add('pincel '+mao,b);add(`mover ${x} ${y}`,b);break;
+      case 'l_guardar':mao=null;add('guardar',b);add(`mover ${x} ${y}`,b);break;
+      case 'l_pintar':case 'l_pixel':{
+        const c=b.type==='l_pixel'?+b.getFieldValue('COL'):Math.round((x-ZONA.x0)/CASA)+1,l=b.type==='l_pixel'?+b.getFieldValue('LIN'):Math.round((ZONA.y1-y)/CASA);
+        if(!mao){aviso='Pegue um pincel (🖌️) antes de pintar.';break}
+        if(c<1||c>5||l<1||l>4){aviso='Esse pixel fica fora da folha.';break}
+        hachura(c,l,b);break}
       case 'l_rosto':add('rosto '+b.getFieldValue('R'),b);break;
       case 'l_som':add('som '+b.getFieldValue('S'),b);break;
       case 'l_numero':add('numero '+b.getFieldValue('N'),b);break;
@@ -506,6 +539,8 @@ function cobre(alvo,desenhado){   // cada ponto do alvo (a cada 0,5 cm) tem um t
     for(let i=0;i<=n;i++){const px=a[0]+(a[2]-a[0])*i/n,py=a[1]+(a[3]-a[1])*i/n;if(!desenhado.some(s=>dist(px,py,s)<.9))return false}}
   desenhado.forEach(s=>total+=Math.hypot(s[2]-s[0],s[3]-s[1]));return total<=comp*1.35}
 const SETAS4=['l_frente','l_tras','l_esq','l_dir'],DIAG=['l_ne','l_se','l_so','l_no'];
+const COR_LETRA={V:'vermelho',A:'azul',G:'verde',Y:'amarelo'};
+const arte=(...linhas)=>{const o={};linhas.forEach((l,r)=>[...l].forEach((ch,c)=>{if(COR_LETRA[ch])o[(c+1)+','+(r+1)]=COR_LETRA[ch]}));return o};   // 'V' vermelho, 'A' azul, 'G' verde, 'Y' amarelo, '.' vazio
 const NIVEIS={
  1:{nome:'Nível 1',desc:'Setas, ponta, rosto e labirintos',blocos:[...SETAS4,'l_descer','l_subir','l_rosto','l_som','l_numero'],missoes:[
    {i:'😀',t:'Rosto',d:'Faça o Dummy Lite sorrir.',dica:'Use o bloco 🙂 e escolha 😀.',ok:()=>S.rosto==='FELIZ'&&usouRosto},
@@ -573,7 +608,19 @@ const NIVEIS={
    {i:'✌️',t:'Dobro de 4',d:'Qual é o dobro de 4? Mostre a resposta no rosto do Dummy.',dica:'4 + 4 = 8. Use o bloco 🔢.',ok:()=>ultimoRosto()==='numero 8'},
    {i:'🟦',t:'Área do quadrado 4',d:'Desenhe um quadrado que cubra 4 quadradinhos (área = 4). Quanto mede o lado? Lado × lado = 4!',dica:'2 × 2 = 4: um quadrado de lado 2 casas. Use ⬜.',oculto:true,forma:{tipo:'quadrado',lado:8}},
    {i:'📐',t:'Triângulo 3-4-5',d:'Desenhe um triângulo com lados de 3, 4 e 5 casas. Ele tem um ângulo reto (de 90°)!',dica:'Comece em (5, 3): ✏️⬇️ e 📍 (17, 3) [3 casas], 📍 (5, 19) [o lado de 5], 📍 (5, 3) [4 casas].',oculto:true,forma:{tipo:'lados',valor:[12,16,20]}},
-   {i:'🧭',t:'Labirinto grande',d:'Um labirinto com muitas curvas! Chegue na ⭐ com no máximo 7 blocos, usando só o bloco 📍.',dica:'📍 (5, 15), (13, 15), (13, 7), (21, 7), (21, 19), (25, 19).',maxBlocos:7,lab:{estradas:[[[0,0],[0,3],[2,3],[2,1],[4,1],[4,4],[5,4]],[[0,1],[1,1]],[[2,3],[2,4]],[[4,2],[5,2]]],meta:[5,4]}}]}};
+   {i:'🧭',t:'Labirinto grande',d:'Um labirinto com muitas curvas! Chegue na ⭐ com no máximo 7 blocos, usando só o bloco 📍.',dica:'📍 (5, 15), (13, 15), (13, 7), (21, 7), (21, 19), (25, 19).',maxBlocos:7,lab:{estradas:[[[0,0],[0,3],[2,3],[2,1],[4,1],[4,4],[5,4]],[[0,1],[1,1]],[[2,3],[2,4]],[[4,2],[5,2]]],meta:[5,4]}}]},
+ 6:{nome:'Nível 6',desc:'Pincéis e pixel art',blocos:[...SETAS4,'l_andar','l_repetir_n','l_pincel','l_guardar','l_pintar','l_pixel','l_rosto','l_som'],missoes:[
+   {i:'🖌️',t:'Meu primeiro pincel',d:'Pegue o pincel vermelho 🔴, pinte o pixel do cantinho de baixo, à esquerda, e guarde o pincel.',dica:'🖌️ pegar vermelho, 🟦 pintar aqui, 🖌️ guardar. O Dummy começa nesse cantinho!',oculto:true,pixelArt:arte('.....','.....','.....','V....')},
+   {i:'🟥',t:'Fileira vermelha',d:'Pinte de vermelho os 3 primeiros pixels da fileira de baixo. Ande um pixel de cada vez!',dica:'🖌️ vermelho, depois 🔁 3 × ( 🟦 pintar aqui, ➡️ ), e 🖌️ guardar.',oculto:true,pixelArt:arte('.....','.....','.....','VVV..')},
+   {i:'🔴',t:'Duas cores',d:'Pinte um pixel vermelho e, ao lado, um pixel azul. O Dummy só segura UM pincel: guarde um antes de pegar o outro!',dica:'🖌️ vermelho, 🟦, 🖌️ guardar, ➡️, 🖌️ azul, 🟦, 🖌️ guardar.',oculto:true,pixelArt:arte('.....','.....','.....','VA...')},
+   {i:'🚦',t:'Semáforo',d:'Pinte um semáforo na 1ª coluna: vermelho em cima, amarelo no meio e verde embaixo (sobe 3 linhas).',dica:'Três cores, três pegadas. Use 🟦 pintar coluna 1 linha 2, 3 e 4, ou ande com ⬆️.',oculto:true,pixelArt:arte('.....','V....','Y....','G....')},
+   {i:'❤️',t:'Coração',d:'Pinte este coração vermelho: fileira de baixo para cima, 1 pixel, 3 pixels, 5 pixels e 2 pontinhas. Só precisa de UMA cor!',dica:'🖌️ vermelho uma vez só! Depois vá pintando com 🟦 pintar coluna ... linha ...',oculto:true,pixelArt:arte('.V.V.','VVVVV','.VVV.','..V..')},
+   {i:'♟️',t:'Xadrez',d:'Pinte um tabuleiro de xadrez de 4 colunas e 2 linhas, de baixo: amarelo e azul, um de cada, como num tabuleiro.',dica:'Linha de baixo: azul, amarelo, azul, amarelo. A de cima começa com a outra cor.',oculto:true,pixelArt:arte('.....','.....','YAYA.','AYAY.')},
+   {i:'😀',t:'Carinha',d:'Pinte uma carinha: dois olhos azuis em cima e um sorriso vermelho embaixo.',dica:'Olhos: coluna 2 e 4, linha 1. Sorriso: cantos na linha 3 (colunas 1 e 5) e fundo na linha 4 (colunas 2, 3 e 4).',oculto:true,pixelArt:arte('.A.A.','.....','V...V','.VVV.')},
+   {i:'🏠',t:'Casinha de pixels',d:'Pinte uma casinha: telhado vermelho 🔴, parede amarela 🟡 e uma porta azul 🔵.',dica:'Telhado: linhas 1 e 2. Parede: linha 3 e a linha 4 (menos a porta). Porta: coluna 3, linha 4.',oculto:true,pixelArt:arte('..V..','.VVV.','.YYY.','.YAY.')},
+   {i:'🧠',t:'Xadrez econômico',d:'Pinte o mesmo xadrez do desafio anterior, mas usando no MÁXIMO 2 pegadas de pincel: pense na ordem para trocar pouco de pincel!',dica:'Pinte primeiro TODOS os amarelos, guarde o pincel, e só depois pegue o azul e pinte TODOS os azuis.',oculto:true,maxPegadas:2,pixelArt:arte('.....','.....','YAYA.','AYAY.')},
+   {i:'🌈',t:'Arco-íris',d:'Pinte um arco-íris: de cima para baixo, uma linha vermelha, uma amarela, uma verde e uma azul. Cada cor é uma linha inteira de 5 pixels. Use no máximo 4 pegadas!',dica:'Para cada cor: 🖌️ pegar, 🔁 5 × ( 🟦 pintar aqui, ➡️ ), 🖌️ guardar, e depois ⬅️ 5 vezes e ⬆️ para a linha seguinte.',oculto:true,maxPegadas:4,pixelArt:arte('VVVVV','YYYYY','GGGGG','AAAAA')}]}
+};
 // ===== Planos de aula: um por missão (para o professor). [conceito, antes (sem tela, ~3 min), perguntas durante, fechamento] =====
 // Também saem impressos em docs/planos-de-aula.md (rode: python3 gerar_planos.py).
 const PLANO_NIVEL={
@@ -581,7 +628,8 @@ const PLANO_NIVEL={
   2:{tempo:'Retomada (5 min)',abertura:'Peça a uma criança para dar 4 passos de lado, um por vez, e depois diga só "4 passos de lado". Quando uma ordem se repete, dá para escrever mais curto: é o bloco de repetir. Vocabulário: repetir, padrão, figura.'},
   3:{tempo:'Retomada (5 min)',abertura:'Em vez de "1 passo, 1 passo, 1 passo", dizer "3 passos". Cada bloco agora anda várias casas. Pergunte: quem usa menos blocos para o mesmo desenho? Vocabulário: medida, quantidade, repetir N vezes.'},
   4:{tempo:'Retomada (5 min)',abertura:'Mostre no quadro um plano com colunas e linhas (como a batalha naval) e peça: "onde está o ponto (3, 2)?". Cada ponto tem um endereço (x, y). Vocabulário: coordenada, ponto, vértice.'},
-  5:{tempo:'Retomada (5 min)',abertura:'Dobre uma folha ao meio e mostre que os dois lados se encaixam: simetria. Pergunte: como contar a volta de uma figura? E quantos quadradinhos ela cobre? Vocabulário: perímetro, área, simetria, ponto médio.'}
+  5:{tempo:'Retomada (5 min)',abertura:'Dobre uma folha ao meio e mostre que os dois lados se encaixam: simetria. Pergunte: como contar a volta de uma figura? E quantos quadradinhos ela cobre? Vocabulário: perímetro, área, simetria, ponto médio.'},
+  6:{tempo:'Aula 0 do pincel (10 min, antes do app)',abertura:'Mostre as canetinhas coloridas e pergunte: quantas dá para segurar ao mesmo tempo? O Dummy também só segura UMA: para trocar, ele guarda a que está na mão e pega a outra. Depois faça uma pixel art de papel quadriculado com a turma (pintar quadradinhos). Vocabulário: pixel, coluna, linha, pegada, planejar.'}
 };
 const PLANOS={
 '1-0':['Programa é uma lista de ordens; cada bloco é uma ação.','Uma criança é o "robô" e só faz o que a turma mandar: "sorria", "pisque".','O que o Dummy fez ao apertar ▶? Qual bloco mandou isso?','O computador só faz o que está nos blocos, nem mais nem menos.'],
@@ -645,7 +693,16 @@ const PLANOS={
 '5-4':['Dobro = multiplicar por 2.','Mostrem 4 tampinhas e coloquem o dobro ao lado.','Qual é o dobro de 4? Qual outro jeito de calcular?','Dobro = o número somado com ele mesmo.'],
 '5-5':['Quadrado: área = lado × lado.','Cubram um quadrado de lado 2 com quadradinhos e contem.','Qual número multiplicado por ele mesmo dá 4?','Área do quadrado = lado × lado.'],
 '5-6':['Triângulo 3-4-5 tem um ângulo reto (90°).','Usem barbante com 12 nós igualmente espaçados para formar o triângulo 3-4-5 e vejam o canto reto.','Qual lado é o maior? O canto de 90° fica entre quais lados?','3, 4 e 5 formam um triângulo retângulo (Pitágoras).'],
-'5-7':['Planejar um caminho com limite de blocos.','Desenhem o caminho no papel e contem os trechos retos.','Quantos pontos o caminho precisa? Dá para fazer com menos?','Planejar antes de programar economiza blocos.']
+'5-7':['Planejar um caminho com limite de blocos.','Desenhem o caminho no papel e contem os trechos retos.','Quantos pontos o caminho precisa? Dá para fazer com menos?','Planejar antes de programar economiza blocos.'],'6-0':['Sequência de ações com um objeto: pegar, usar, guardar.','Cada criança pega UMA canetinha, pinta um quadradinho no papel e devolve.','O que o Dummy fez primeiro? E por último? Por que ele precisa guardar?','Pegar, usar e guardar: um passo de cada vez.'],
+'6-1':['Repetição para pintar vários pixels em fila.','Pintem 3 quadradinhos seguidos no caderno e contem: "pinta, anda" três vezes.','Quantos blocos dentro do repetir? Quantas vezes ele roda?','Repetir 3 vezes (pintar, andar) evita escrever tudo de novo.'],
+'6-2':['Estado: o Dummy só segura um pincel por vez.','Peça que a criança tente segurar duas canetas com uma mão só: e para pintar com cores diferentes?','O que aparece quando você pega o azul sem guardar o vermelho? Como resolver?','Antes de pegar outra cor, guarde a que está na mão (depurar o erro).'],
+'6-3':['Coordenadas em coluna e linha: uma cor em cada linha.','Num quadriculado grande no quadro, a criança aponta "coluna 1, linha 2".','Quantas cores? Quantas pegadas você usou?','Cada pixel tem endereço: coluna e linha.'],
+'6-4':['Decompor uma imagem em pixels e escolher o jeito mais curto.','Mostre um coração em quadriculado e peça para dizerem a posição de cada quadradinho.','Quantos pixels tem o coração? Dá para usar repetir em alguma parte?','Imagem digital = muitos quadradinhos coloridos (pixels).'],
+'6-5':['Padrão alternado: azul, amarelo, azul, amarelo.','Pintem um xadrez no papel quadriculado alternando duas cores.','Que padrão se repete? A linha de cima começa com qual cor?','Padrões se repetem: a linha de cima é a de baixo "invertida".'],
+'6-6':['Representar um desenho com poucos pixels (carinha).','Desenhem uma carinha em 5 por 4 quadradinhos no papel.','Quais pixels são os olhos? E a boca? Quantas cores?','Uma imagem simples cabe em poucos pixels.'],
+'6-7':['Decomposição: a casa é telhado, parede e porta; cada parte tem uma cor.','Peça que dividam a casinha em partes e escolham uma cor para cada.','Quantas cores? Qual ordem de pintura evita trocar mais vezes de pincel?','Agrupar por cor reduz as trocas de pincel.'],
+'6-8':['Planejamento e eficiência: menos trocas de pincel, mesma imagem.','No papel, pintem o xadrez de dois jeitos: por pixel (trocando de cor) e por cor (todos amarelos, depois azuis). Contem as trocas.','Quantas pegadas dá cada jeito? Qual é o mínimo?','Pintar por cor: 2 pegadas, em vez de uma troca a cada pixel.'],
+'6-9':['Organizar um programa grande com repetir e planejar as trocas.','Marquem no quadro as 4 linhas e as 4 cores e conversem: qual a ordem mais curta?','Que bloco se repete em cada cor? Quantas pegadas, no mínimo?','Para cada cor: pegar, repetir (pintar, andar), guardar, e subir de linha.']
 };
 function planoHtml(k,i){const m=NIVEIS[k].missoes[i],p=PLANOS[k+'-'+i],n=PLANO_NIVEL[k],e=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
   return `<h2>👩‍🏫 ${e(NIVEIS[k].nome)} · Missão ${i+1}: ${e(m.t)}</h2><p><b>${e(m.i)} ${e(m.d)}</b></p>`+
@@ -658,7 +715,22 @@ const estrelasDe=i=>estrelas[chave(i)]||0;
 const htmlEstrelas=n=>'<span class="estrelas" aria-label="'+n+' de 3 estrelas">'+[1,2,3].map(k=>k<=n?'⭐':'<span class="off">⭐</span>').join('')+'</span>';
 let missao=-1,usouRosto=false,feitas=new Set(JSON.parse((()=>{try{return localStorage.getItem('lite-feitas')||'[]'}catch(e){return '[]'}})()));
 const chave=i=>nivel+'-'+i;   // missão feita = 'nível-índice'
+// ----- Pixel art: a folha tem 5 colunas x 4 linhas de pixels (cada um = uma casa de 4 cm); linha 1 = em cima -----
+const L_PIXEL=((CASA-.5)/ESP_PINCEL+1)*Math.hypot(CASA-.5,ESP_PINCEL);   // comprimento de traço de um pixel bem pintado (cm)
+function cobertura(){const r={};for(const g of tracos){if(!g[4])continue;const mx=(g[0]+g[2])/2,my=(g[1]+g[3])/2,c=Math.floor((mx-ZONA.x0)/CASA)+1,l=Math.floor((ZONA.y1-my)/CASA)+1,k=c+','+l;
+  (r[k]=r[k]||{})[g[4]]=((r[k]||{})[g[4]]||0)+Math.hypot(g[2]-g[0],g[3]-g[1])}return r}
+function pixelStats(t){const r=cobertura();let falta=0,errada=0,sobra=0;
+  for(const k in r){const tot=Object.values(r[k]).reduce((a,b)=>a+b,0);if(!t[k]&&tot>=.25*L_PIXEL)sobra++}
+  for(const k in t){const v=r[k]||{},certo=v[t[k]]||0,outra=Object.entries(v).filter(([c])=>c!==t[k]).reduce((a,[,b])=>a+b,0);
+    if(outra>=.25*L_PIXEL)errada++;else if(certo<.6*L_PIXEL)falta++}
+  return{falta,errada,sobra}}
+function pixelOk(m){const st=pixelStats(m.pixelArt);return !st.falta&&!st.errada&&!st.sobra&&S.pincel===null&&(!m.maxPegadas||pegadas<=m.maxPegadas)}
+function descreverPixel(m){const st=pixelStats(m.pixelArt),o=[];
+  if(st.falta)o.push(`Faltam ${st.falta} pixel(s) para pintar.`);if(st.errada)o.push(`${st.errada} pixel(s) estão com a cor errada.`);if(st.sobra)o.push(`${st.sobra} pixel(s) a mais foram pintados (🧽 limpa a mesa).`);
+  if(S.pincel)o.push('Guarde o pincel no fim (🖌️ guardar).');if(m.maxPegadas&&pegadas>m.maxPegadas)o.push(`Use no máximo ${m.maxPegadas} pegadas de pincel (você usou ${pegadas}).`);
+  return o.join(' ')||'Quase!'}
 function avaliar(m){
+  if(m.pixelArt)return pixelOk(m);
   if(m.maxBlocos&&ws&&ws.getAllBlocks(false).filter(b=>b.type!=='l_inicio').length>m.maxBlocos)return false;   // missão que pede poucos blocos
   if(m.lab)return chegouMeta;
   if(m.forma)return formaOk(m.forma);
@@ -681,7 +753,7 @@ const primeiraPendente=()=>{const i=MISSOES.findIndex((_,k)=>!feitas.has(chave(k
 function escolherMissao(i,mudo){missao=i;tentativas=0;const m=MISSOES[i];LAB=m.lab?montarLab(m.lab):null;limparMesa();usouRosto=false;S.tool=m.tool||'caneta';atualizarFerr();
   alvoTraco=m.oculto?null:(m.alvo||m.guia||null);tampas=(m.tampa||[]).map(p=>({x:p[0],y:p[1]}));alvoTampa=m.alvoT||null;
   S.rosto='NEUTRO';$('#res').className='';$('#res').textContent='';mostrarMissao();if(!mudo)falar(m.d);desenharMissoes();render()}
-function limparMesa(){chegouMeta=false;const m=MISSOES[missao];tracos=m&&m.pre?m.pre.map(g=>g.slice()):[];S.x=REPOUSO[0];S.y=REPOUSO[1];S.baixa=false;tampas=m&&m.tampa?m.tampa.map(p=>({x:p[0],y:p[1]})):[];render()}
+function limparMesa(){chegouMeta=false;const m=MISSOES[missao];tracos=m&&m.pre?m.pre.map(g=>g.slice()):[];S.x=REPOUSO[0];S.y=REPOUSO[1];S.baixa=false;S.pincel=null;tampas=m&&m.tampa?m.tampa.map(p=>({x:p[0],y:p[1]})):[];render()}
 function falar(t){try{if(!$('#voz').checked||!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[\u{1F000}-\u{1FFFF}☀-➿️⚠]/gu,''));u.lang='pt-BR';u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
 function atualizarFerr(){$('#ferr').innerHTML=S.tool==='caneta'?'✏️<small>Caneta</small>':'🧹<small>Empurrador</small>'}
 $('#btnFesta').onclick=()=>{ctxAudio();celebrar()};
@@ -700,7 +772,7 @@ async function executar(){
   if(atual&&$('#btnExec').disabled)return;
   const {cmds,aviso}=compilar();mostrarComandos();tentativas++;
   const id=++atual;S.parar=false;$('#btnExec').disabled=true;$('#res').className='';$('#res').textContent='Executando...';
-  usouRosto=false;vistos=new Set();ordem=[];chegouMeta=false;let erro='',idx=0;ctxAudio();
+  S.pincel=null;pegadas=0;usouRosto=false;vistos=new Set();ordem=[];chegouMeta=false;let erro='',idx=0;ctxAudio();
   const real=usbEscritor?usbMandar(cmds.map(k=>k.c)):null;
   for(const k of cmds){ws.highlightBlock(k.id);semParedes=idx++===0||k.c.startsWith('repouso');if(k.c.startsWith('rosto')){usouRosto=true;vistos.add(k.c.split(' ')[1])}if(/^(rosto|som|numero) /.test(k.c))ordem.push(k.c);erro=await execSim(id,k.c);if(erro)break}
   semParedes=false;
@@ -712,7 +784,7 @@ async function executar(){
   else if(erro)msg='Ops! '+erro+'. Mude os blocos e tente de novo.';
   else{msg=aviso||'Pronto!';
     if(missao>=0&&avaliar(MISSOES[missao])){msg='Muito bem! 🎉 '+msg;ganhou=true;$('#res').className='ok';feitas.add(chave(missao));const est=tentativas<=1?3:tentativas<=3?2:1;estrelas[chave(missao)]=Math.max(est,estrelasDe(missao));msg='Muito bem! '+'⭐'.repeat(est)+' '+(aviso||'');try{localStorage.setItem('lite-feitas',JSON.stringify([...feitas]));localStorage.setItem('lite-estrelas',JSON.stringify(estrelas))}catch(e){}desenharMissoes();barraNiveis();mostrarMissao()}
-    else if(missao>=0&&!aviso){const m=MISSOES[missao];msg+=' '+(m.lab?'Ainda não chegou na ⭐.':m.alvoT?'A tampinha ainda não chegou no alvo.':m.forma?descreverFigura(m.forma):'Ainda não é a figura.');mostrarDica()}}
+    else if(missao>=0&&!aviso){const m=MISSOES[missao];msg+=' '+(m.lab?'Ainda não chegou na ⭐.':m.alvoT?'A tampinha ainda não chegou no alvo.':m.pixelArt?descreverPixel(m):m.forma?descreverFigura(m.forma):'Ainda não é a figura.');mostrarDica()}}
   $('#res').textContent=msg;
   if(erro!=='parei'&&!erro)enviarProgresso(ganhou,ganhou?(tentativas<=1?3:tentativas<=3?2:1):0);
   if(ganhou){celebrar();setTimeout(()=>falar(msg),1300)}                                          // completou: Dummy feliz, com bips
@@ -798,8 +870,8 @@ $('#btnEntrar').onclick=async()=>{const m=$('#turmaMsg');m.className='res';m.tex
   catch(e){m.textContent='Ops: '+e.message}};
 $('#btnSair').onclick=()=>{turma=null;salvarTurma();$('#avisoProf').hidden=true};
 function compactarTracos(){const o=[];let a=null;   // junta os passinhos em retas (cabe no banco e o professor vê o desenho)
-  for(const g of tracos){const x=[g[0],g[1],g[2],g[3]];if(a&&Math.hypot(x[0]-a[2],x[1]-a[3])<.05&&Math.abs((a[2]-a[0])*(x[3]-x[1])-(a[3]-a[1])*(x[2]-x[0]))<.02*Math.hypot(a[2]-a[0],a[3]-a[1])*Math.hypot(x[2]-x[0],x[3]-x[1])+1e-6)a[2]=x[2],a[3]=x[3];else{a=x;o.push(a)}}
-  return o.slice(0,300).map(s=>s.map(v=>Math.round(v*10)/10))}
+  for(const g of tracos){const x=g[4]?[g[0],g[1],g[2],g[3],g[4]]:[g[0],g[1],g[2],g[3]];if(a&&a[4]===x[4]&&Math.hypot(x[0]-a[2],x[1]-a[3])<.05&&Math.abs((a[2]-a[0])*(x[3]-x[1])-(a[3]-a[1])*(x[2]-x[0]))<.02*Math.hypot(a[2]-a[0],a[3]-a[1])*Math.hypot(x[2]-x[0],x[3]-x[1])+1e-6)a[2]=x[2],a[3]=x[3];else{a=x;o.push(a)}}
+  return o.slice(0,400).map(s=>s.map((v,i)=>i<4?Math.round(v*10)/10:v))}
 async function enviarProgresso(feita,est){if(!turma||missao<0||!tentativas)return;
   try{const r=await rpc('registrar',{p_aluno:turma.aluno,p_token:turma.token,p_nivel:nivel,p_missao:missao,p_estrelas:feita?est:0,p_feita:!!feita,p_tentativas:tentativas,p_cmds:$('#cmds').textContent.slice(0,8000),p_desenho:compactarTracos()});aplicarTarefa(r)}catch(e){}}
 function aplicarTarefa(r){if(!r||!r.tarefa_nivel||r.tarefa_versao===tarefaVista)return;
@@ -816,8 +888,8 @@ $('#btnInstalar').onclick=async()=>{if(!convite)return;convite.prompt();await co
 
 // ===== Início =====
 function iniciar(){
-  try{nivel=Math.min(5,Math.max(1,+localStorage.getItem('lite-nivel')||1))}catch(e){}
-  if(PARAMS.get('nivel'))nivel=Math.min(5,Math.max(1,+PARAMS.get('nivel')||1));   // ?nivel=2 abre direto no nível (link de tarefa do professor)
+  try{nivel=Math.min(Object.keys(NIVEIS).length,Math.max(1,+localStorage.getItem('lite-nivel')||1))}catch(e){}
+  if(PARAMS.get('nivel'))nivel=Math.min(Object.keys(NIVEIS).length,Math.max(1,+PARAMS.get('nivel')||1));   // ?nivel=2 abre direto no nível (link de tarefa do professor)
   MISSOES=NIVEIS[nivel].missoes;if(PARAMS.has('travar'))$('#niveis').hidden=true;      // &travar esconde a trilha: o aluno fica só no nível do link
   if(!window.Blockly){$('#blocos').innerHTML='<p class="dica" style="padding:14px">Não consegui carregar os blocos (Blockly). Recarregue a página.</p>';render();desenharRosto();desenharMissoes();mostrarMissao();return}
   definirBlocos();
