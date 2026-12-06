@@ -191,6 +191,7 @@ if(typeof Blockly==='undefined'){
         <button class="tog" data-alvo="rapido" aria-pressed="false" title="Braço mais rápido">⚡<small>Rápido</small></button>
         <input type="checkbox" id="rapido" hidden><input type="checkbox" id="voz" checked hidden><input type="checkbox" id="som" checked hidden>
       </div>
+      <div class="linha"><label class="dica">🗣️ Voz do Dummy <select id="vozEsc" class="btn pequeno" title="Escolha a voz mais agradável para as crianças"><option value="">Automática (melhor disponível)</option></select></label></div>
     </div>
     <details class="cartao sec" id="cartaoEnviar">
       <summary>📤 Enviar ao Dummy de verdade (sala de aula)</summary>
@@ -821,7 +822,13 @@ function escolherMissao(i,mudo){if(duelo.ativo)return;missao=i;tentativas=0;cons
   alvoTraco=m.oculto?null:(m.alvo||m.guia||null);tampas=(m.tampa||[]).map(p=>({x:p[0],y:p[1]}));alvoTampa=m.alvoT||null;alvosExtra=[];
   S.rosto='NEUTRO';$('#res').className='';$('#res').textContent='';mostrarMissao();if(!mudo)falar(m.d);desenharMissoes();render()}
 function limparMesa(){chegouMeta=false;const m=missao>=0?MISSOES[missao]:null;tracos=m&&m.pre?m.pre.map(g=>g.slice()):[];S.x=REPOUSO[0];S.y=REPOUSO[1];S.baixa=false;S.pincel=null;tampas=m&&m.tampa?m.tampa.map(p=>({x:p[0],y:p[1]})):(duelo.ativo?DUELOS[duelo.m].tampas.map(p=>({x:p[0],y:p[1]})):[]);render()}
-function falar(t){try{if(!$('#voz').checked||!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[\u{1F000}-\u{1FFFF}☀-➿️⚠]/gu,''));u.lang='pt-BR';u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
+// Voz: escolhe a melhor voz em português disponível no aparelho (as "naturais/neurais" soam bem mais humanas) e usa tom um pouco mais agudo e ritmo calmo, que as crianças aceitam melhor.
+function vozesPT(){try{return speechSynthesis.getVoices().filter(v=>/^pt/i.test(v.lang))}catch(e){return[]}}
+function notaVoz(v){const n=v.name.toLowerCase();let p=0;if(/natural|neural|online/.test(n))p+=10;if(/google/.test(n))p+=4;if(/francisca|thalita|antonio|luciana|fernanda|camila|vitoria|vitória/.test(n))p+=3;if(/pt[-_]br/i.test(v.lang))p+=5;if(/compact|espeak/.test(n))p-=6;return p}
+function vozEscolhida(){const l=vozesPT();let nome='';try{nome=localStorage.getItem('dummyVoz')||''}catch(e){}return l.find(v=>v.name===nome)||l.sort((a,b)=>notaVoz(b)-notaVoz(a))[0]||null}
+function preencherVozes(){const sel=$('#vozEsc');if(!sel)return;let nome='';try{nome=localStorage.getItem('dummyVoz')||''}catch(e){}sel.length=1;vozesPT().sort((a,b)=>notaVoz(b)-notaVoz(a)).forEach(v=>{const o=document.createElement('option');o.value=v.name;o.textContent=v.name.replace(/^(Microsoft|Google)\s*/,'');sel.appendChild(o)});sel.value=nome;if(sel.value!==nome)sel.value=''}
+try{speechSynthesis.onvoiceschanged=preencherVozes}catch(e){}
+function falar(t){try{if(!$('#voz').checked||!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[\u{1F000}-\u{1FFFF}☀-➿️⚠]/gu,''));u.lang='pt-BR';const v=vozEscolhida();if(v){u.voice=v;u.lang=v.lang}u.rate=.9;u.pitch=1.15;speechSynthesis.speak(u)}catch(e){}}
 function atualizarFerr(){$('#ferr').innerHTML=S.tool==='caneta'?'✏️<small>Caneta</small>':'🧹<small>Empurrador</small>'}
 $('#btnFesta').onclick=()=>{ctxAudio();celebrar()};
 $('#res').onclick=()=>{$('#res').textContent=''};
@@ -829,6 +836,7 @@ $('#btnDica').onclick=()=>{const b=$('#mDicaBox');if(missao>=0)b.hidden=!b.hidde
 $('#btnMissoes').onclick=()=>{const p=$('#painelMissoes');p.hidden=!p.hidden;$('#btnMissoes').setAttribute('aria-expanded',String(!p.hidden))};
 $('#btnAjuda').onclick=()=>$('#dlgAjuda').showModal();
 $('#btnPlano').onclick=()=>{$('#planoCorpo').innerHTML=missao>=0?planoHtml(nivel,missao):'<h2>👩‍🏫 Plano de aula</h2><p>Escolha uma missão em 📋 Missões para ver o plano dela.</p>';$('#dlgPlano').showModal()};
+preencherVozes();$('#vozEsc').onchange=e=>{try{localStorage.setItem('dummyVoz',e.target.value)}catch(x){}falar('Oi! Eu sou o Dummy. Vamos brincar?')};
 document.querySelectorAll('.tog[data-alvo]').forEach(b=>b.onclick=()=>{const c=$('#'+b.dataset.alvo);c.checked=!c.checked;b.setAttribute('aria-pressed',String(c.checked));if(b.dataset.alvo==='voz'&&!c.checked)try{speechSynthesis.cancel()}catch(e){}});
 $('#ferr').onclick=()=>{S.tool=S.tool==='caneta'?'empurrador':'caneta';atualizarFerr()};
 
