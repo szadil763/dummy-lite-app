@@ -334,7 +334,7 @@ function retaPossivel(x0,y0,x1,y1){const n=Math.max(1,Math.floor(Math.hypot(x1-x
 
 // ===== Estado da mesa =====
 const S={x:REPOUSO[0],y:REPOUSO[1],baixa:false,tool:'caneta',rosto:'NEUTRO',parar:false,pincel:null};
-let tracos=[], tampas=[], alvoTampa=null, atual=0, tremorAte=0;
+let tracos=[], tampas=[], alvoTampa=null, alvosExtra=[], atual=0, tremorAte=0;
 const cv=$('#mesa'),cx=cv.getContext('2d'),PX=20,OX=0,OY=-1;     // 20 px por cm; x de 0 a 30 cm, y de -1 a 32 cm
 const tx=x=>(x-OX)*PX, ty=y=>cv.height-(y-OY)*PX;
 function render(){
@@ -353,7 +353,7 @@ function render(){
   for(let y=ZONA.y0;y<=ZONA.y1;y+=CASA){g.beginPath();g.moveTo(tx(ZONA.x0),ty(y));g.lineTo(tx(ZONA.x1),ty(y));g.stroke()}
   g.fillStyle='#0C7C7E';for(let x=ZONA.x0;x<=ZONA.x1;x+=CASA)for(let y=ZONA.y0;y<=ZONA.y1;y+=CASA){g.beginPath();g.arc(tx(x),ty(y),3,0,7);g.fill()}
   g.fillStyle='#d94a07';g.font='bold 14px sans-serif';g.fillText('▶ começo',tx(INICIO[0])-24,ty(INICIO[1])+22);
-  if(alvoTampa){g.strokeStyle='#d94a07';g.lineWidth=3;g.setLineDash([6,5]);g.beginPath();g.arc(tx(alvoTampa[0]),ty(alvoTampa[1]),R_TAMPA*PX+4,0,7);g.stroke();g.setLineDash([])}
+  if(alvoTampa){g.strokeStyle='#d94a07';g.lineWidth=3;g.setLineDash([6,5]);for(const a of [alvoTampa,...alvosExtra]){g.beginPath();g.arc(tx(a[0]),ty(a[1]),R_TAMPA*PX+4,0,7);g.stroke()}g.setLineDash([])}
   if(alvoTraco){g.strokeStyle='rgba(217,74,7,.55)';g.lineWidth=5;g.setLineDash([8,7]);alvoTraco.forEach(s=>{g.beginPath();g.moveTo(tx(s[0]),ty(s[1]));g.lineTo(tx(s[2]),ty(s[3]));g.stroke()});g.setLineDash([])}
   g.lineCap='round';tracos.forEach(s=>{g.strokeStyle=s[4]?CORES[s[4]]:'#1d3fbf';g.lineWidth=s[4]?10:3;g.beginPath();g.moveTo(tx(s[0]),ty(s[1]));g.lineTo(tx(s[2]),ty(s[3]));g.stroke()});
   tampas.forEach(t=>{g.fillStyle='#c0392b';g.strokeStyle='#7b241c';g.lineWidth=2;g.beginPath();g.arc(tx(t.x),ty(t.y),R_TAMPA*PX,0,7);g.fill();g.stroke();g.fillStyle='#e6786b';g.beginPath();g.arc(tx(t.x),ty(t.y),R_TAMPA*PX*.55,0,7);g.fill()});
@@ -818,7 +818,7 @@ function mostrarMissao(){   // faixa grande no alto: ícone, "Missão k de n", n
 function mostrarDica(){if(missao>=0&&MISSOES[missao].dica)$('#mDicaBox').hidden=false}
 const primeiraPendente=()=>{const i=MISSOES.findIndex((_,k)=>!feitas.has(chave(k)));return i<0?0:i};
 function escolherMissao(i,mudo){if(duelo.ativo)return;missao=i;tentativas=0;const m=MISSOES[i];LAB=m.lab?montarLab(m.lab):null;limparMesa();usouRosto=false;S.tool=m.tool||'caneta';atualizarFerr();
-  alvoTraco=m.oculto?null:(m.alvo||m.guia||null);tampas=(m.tampa||[]).map(p=>({x:p[0],y:p[1]}));alvoTampa=m.alvoT||null;
+  alvoTraco=m.oculto?null:(m.alvo||m.guia||null);tampas=(m.tampa||[]).map(p=>({x:p[0],y:p[1]}));alvoTampa=m.alvoT||null;alvosExtra=[];
   S.rosto='NEUTRO';$('#res').className='';$('#res').textContent='';mostrarMissao();if(!mudo)falar(m.d);desenharMissoes();render()}
 function limparMesa(){chegouMeta=false;const m=missao>=0?MISSOES[missao]:null;tracos=m&&m.pre?m.pre.map(g=>g.slice()):[];S.x=REPOUSO[0];S.y=REPOUSO[1];S.baixa=false;S.pincel=null;tampas=m&&m.tampa?m.tampa.map(p=>({x:p[0],y:p[1]})):(duelo.ativo?DUELOS[duelo.m].tampas.map(p=>({x:p[0],y:p[1]})):[]);render()}
 function falar(t){try{if(!$('#voz').checked||!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[\u{1F000}-\u{1FFFF}☀-➿️⚠]/gu,''));u.lang='pt-BR';u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
@@ -911,7 +911,7 @@ function barraNiveis(){const b=$('#niveis');b.innerHTML='';
 function mudarNivel(k,missaoInicial){
   if(duelo.ativo)return;
   if(ws)salvar();
-  nivel=k;MISSOES=NIVEIS[k].missoes;missao=-1;LAB=null;alvoTraco=null;alvoTampa=null;tracos=[];tampas=[];S.x=REPOUSO[0];S.y=REPOUSO[1];S.baixa=false;S.tool='caneta';atualizarFerr();
+  nivel=k;MISSOES=NIVEIS[k].missoes;missao=-1;LAB=null;alvoTraco=null;alvoTampa=null;alvosExtra=[];tracos=[];tampas=[];S.x=REPOUSO[0];S.y=REPOUSO[1];S.baixa=false;S.tool='caneta';atualizarFerr();
   try{localStorage.setItem('lite-nivel',k)}catch(e){}
   if(ws){ws.updateToolbox(toolboxDe(NIVEIS[k].blocos));abrirPaleta();let est=PROG_INICIAL;try{const g=localStorage.getItem('lite-blocos-'+k);if(g)est=JSON.parse(g)}catch(e){}
     try{Blockly.serialization.workspaces.load(est,ws)}catch(e){Blockly.serialization.workspaces.load(PROG_INICIAL,ws)}
@@ -957,7 +957,13 @@ const DUELOS=[
  {i:'🥤',t:'Transporte',d:'Levem a tampinha até o alvo laranja. Vence quem chegar primeiro!',tampas:[[9,7]],alvos:[[21,7]]},
  {i:'⬆️',t:'Subida',d:'Empurrem a tampinha para cima, até o alvo laranja.',tampas:[[13,7]],alvos:[[13,15]]},
  {i:'⬅️',t:'Volta',d:'Empurrem a tampinha para a esquerda, até o alvo laranja.',tampas:[[21,7]],alvos:[[9,7]]},
- {i:'🥤🥤',t:'Duas tampinhas',d:'Levem as DUAS tampinhas até os seus alvos. Só vale se as duas chegarem!',tampas:[[9,7],[9,15]],alvos:[[21,7],[21,15]]}];
+ {i:'🥤🥤',t:'Duas tampinhas',d:'Levem as DUAS tampinhas até os seus alvos. Só vale se as duas chegarem!',tampas:[[9,7],[9,15]],alvos:[[21,7],[21,15]]},
+ {i:'↗️',t:'Em L',d:'Levem a tampinha até o alvo: primeiro para a direita, depois para cima. Cuidado: ela precisa ser empurrada por baixo!',tampas:[[9,7]],alvos:[[19.5,15]]},
+ {i:'📐',t:'Diagonal',d:'Empurrem a tampinha na diagonal, até o alvo laranja.',tampas:[[9,7]],alvos:[[15,13]]},
+ {i:'⬇️',t:'Para baixo',d:'Empurrem a tampinha para baixo, até o alvo laranja.',tampas:[[13,15]],alvos:[[13,7]]},
+ {i:'↔️',t:'Ida e volta',d:'Uma tampinha vai para a direita e a outra para a esquerda. As duas precisam chegar!',tampas:[[9,7],[21,15]],alvos:[[21,7],[9,15]]},
+ {i:'🥤🥤🥤',t:'Três em fila',d:'Levem as três tampinhas até os alvos. Dá para repetir blocos!',tampas:[[9,7],[9,11],[9,15]],alvos:[[21,7],[21,11],[21,15]]},
+ {i:'📏',t:'Distâncias diferentes',d:'Cada tampinha anda uma distância diferente: a de baixo anda menos que a de cima.',tampas:[[9,7],[9,15]],alvos:[[15,7],[21,15]]}];
 const EQ_COR=['#1d4ed8','#d94a07'],MAX_DUELO_S=300,DT_DUELO=.05,TOL_ALVO=2;
 const duelo={ativo:false,m:0,eq:[{nome:'Equipe A'},{nome:'Equipe B'}],vez:0,placar:[0,0],rodada:1,guardado:null,venc:undefined,raf:0};
 const fmtS=t=>t.toFixed(1).replace('.',',')+' s';
@@ -1004,7 +1010,7 @@ function desenharDuelo(cv2,m,q,cor,nome){   // uma mesa pequena (10 px por cm) n
   g.fillStyle=q.baixa?'#263238':'#fff';g.strokeStyle='#263238';g.lineWidth=2;g.beginPath();g.arc(X(q.x),Y(q.y),R_PONTA*P*.8,0,7);g.fill();g.stroke()}
 
 // ----- fluxo -----
-function aplicarMesaDuelo(){const m=DUELOS[duelo.m];LAB=null;alvoTraco=null;alvoTampa=m.alvos[0];S.tool='empurrador';atualizarFerr();limparMesa();S.rosto='NEUTRO';$('#res').className='';$('#res').textContent='';render()}
+function aplicarMesaDuelo(){const m=DUELOS[duelo.m];LAB=null;alvoTraco=null;alvoTampa=m.alvos[0];alvosExtra=m.alvos.slice(1);S.tool='empurrador';atualizarFerr();limparMesa();S.rosto='NEUTRO';$('#res').className='';$('#res').textContent='';render()}
 function faixaDuelo(){atualizarPixels();const m=DUELOS[duelo.m];$('#trilha').innerHTML='';$('#mDicaBox').hidden=true;$('#mIcone').textContent='⚔️';
   $('#mTit').textContent='Duelo · rodada '+duelo.rodada+' · placar '+duelo.placar[0]+' × '+duelo.placar[1];$('#mNome').textContent=m.t;$('#mTexto').textContent=m.d+' Testem com o ▶ à vontade. Quando estiverem prontos, apertem ✅ PRONTO.'}
 function montarEquipe(i){duelo.vez=i;const e=duelo.eq[i];
