@@ -125,6 +125,9 @@ body.aba-blocos #abaB,body.aba-palco #abaP{border-color:var(--accent);color:var(
 .barra-duelo{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#fff;padding:6px 14px;font-size:16px}.barra-duelo .esp{flex:1}
 .dlg-duelo{width:min(760px,96vw);max-width:96vw}.d-topo{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.d-rel{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
 .d-mesas{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}.d-mesas>div{min-width:0;text-align:center}.d-mesas canvas{width:100%;height:auto;border-radius:10px;border:2px solid var(--line)}.d-msg{font-size:30px;text-align:center;font-weight:800;margin:6px 0;min-height:1.2em}
+.dlg-pixels{width:min(460px,94vw)}.px-pal{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.px-cor{width:56px;height:56px;border-radius:14px;border:4px solid var(--line);cursor:pointer;font-size:22px;display:grid;place-items:center;padding:0;color:#fff}
+.px-cor.sel{border-color:var(--fg);box-shadow:0 0 0 3px var(--accent)}.px-grade{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;touch-action:none;user-select:none;max-width:380px;margin:6px auto}
+.px-cel{aspect-ratio:1;border:2px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;padding:0}
 </style>
 <script src="vendor/blockly/blockly.min.js"></script>
 <script src="vendor/blockly/pt-br.js"></script>
@@ -167,6 +170,7 @@ if(typeof Blockly==='undefined'){
 <main class="principal-area">
   <section class="esq" aria-label="Blocos">
     <div class="cab"><span>🧩 Blocos</span><span class="esp"></span>
+      <button class="btn pequeno" id="btnPixels" hidden title="Pinte uma pixel art e gere os blocos">🎨 Editor de pixels</button>
       <button class="btn pequeno" id="btnZerar" title="Recomeçar os blocos">🗑️ Recomeçar</button></div>
     <div id="blocos"></div>
   </section>
@@ -285,6 +289,18 @@ if(typeof Blockly==='undefined'){
       <div class="linha" style="justify-content:center;margin-top:10px"><button class="btn principal" id="dOutra">🔁 Outra rodada</button><button class="btn pequeno" id="dRever">▶ Rever</button><button class="btn pequeno" id="dNova">🎯 Outra missão</button><button class="btn pequeno" id="dSair2">Sair do duelo</button></div>
     </div>
   </div>
+</dialog>
+<dialog id="dlgPixels" class="dlg-pixels">
+  <button class="btn pequeno fecha" onclick="this.closest('dialog').close()">✖ Fechar</button>
+  <h2>🎨 Editor de pixels</h2>
+  <p>Pinte os quadradinhos do jeito que você quer. Depois o app <b>gera os blocos</b> para o Dummy pintar o seu desenho: ele pega um pincel de cada cor, pinta todos os pixels dessa cor e guarda o pincel.</p>
+  <div class="px-pal" id="pxPal" role="radiogroup" aria-label="Cor do pincel"></div>
+  <div class="px-grade" id="pxGrade" aria-label="Folha de pixels: 5 colunas e 4 linhas"></div>
+  <p class="dica" id="pxInfo" aria-live="polite"></p>
+  <div class="linha" style="margin-top:8px"><button class="btn pequeno" id="pxLimpar">🧽 Limpar</button>
+    <button class="btn principal" id="pxGerar" title="Troca o seu programa pelos blocos do desenho">🧩 Gerar os blocos</button>
+    <button class="btn pequeno" id="pxAcrescentar" title="Põe os blocos do desenho no fim do seu programa">➕ Acrescentar no fim</button></div>
+  <p class="res" id="pxMsg"></p>
 </dialog>
 <dialog id="dlgPlano"><button class="btn pequeno fecha" onclick="this.closest('dialog').close()">✖ Fechar</button><div id="planoCorpo"></div></dialog>
 </main>
@@ -679,7 +695,7 @@ const PLANO_NIVEL={
   3:{tempo:'Retomada (5 min)',abertura:'Em vez de "1 passo, 1 passo, 1 passo", dizer "3 passos". Cada bloco agora anda várias casas. Pergunte: quem usa menos blocos para o mesmo desenho? Vocabulário: medida, quantidade, repetir N vezes.'},
   4:{tempo:'Retomada (5 min)',abertura:'Mostre no quadro um plano com colunas e linhas (como a batalha naval) e peça: "onde está o ponto (3, 2)?". Cada ponto tem um endereço (x, y). Vocabulário: coordenada, ponto, vértice.'},
   5:{tempo:'Retomada (5 min)',abertura:'Dobre uma folha ao meio e mostre que os dois lados se encaixam: simetria. Pergunte: como contar a volta de uma figura? E quantos quadradinhos ela cobre? Vocabulário: perímetro, área, simetria, ponto médio.'},
-  6:{tempo:'Aula 0 do pincel (10 min, antes do app)',abertura:'Mostre as canetinhas coloridas e pergunte: quantas dá para segurar ao mesmo tempo? O Dummy também só segura UMA: para trocar, ele guarda a que está na mão e pega a outra. Depois faça uma pixel art de papel quadriculado com a turma (pintar quadradinhos). Vocabulário: pixel, coluna, linha, pegada, planejar.'}
+  6:{tempo:'Aula 0 do pincel (10 min, antes do app)',abertura:'Mostre as canetinhas coloridas e pergunte: quantas dá para segurar ao mesmo tempo? O Dummy também só segura UMA: para trocar, ele guarda a que está na mão e pega a outra. Depois faça uma pixel art de papel quadriculado com a turma (pintar quadradinhos). O botão 🎨 Editor de pixels deixa o aluno pintar a grade e gerar os blocos (uma pegada por cor): use no modo livre e nas missões 1 a 8 depois de eles tentarem à mão; nas missões com limite de pegadas o botão some, porque o planejamento é a missão. Vocabulário: pixel, coluna, linha, pegada, planejar.'}
 };
 const PLANOS={
 '1-0':['Programa é uma lista de ordens; cada bloco é uma ação.','Uma criança é o "robô" e só faz o que a turma mandar: "sorria", "pisque".','O que o Dummy fez ao apertar ▶? Qual bloco mandou isso?','O computador só faz o que está nos blocos, nem mais nem menos.'],
@@ -795,6 +811,7 @@ function desenharMissoes(){$('#missoes').innerHTML='';MISSOES.forEach((m,i)=>{co
 function desenharTrilha(){const t=$('#trilha');t.innerHTML='';let tot=0;MISSOES.forEach((m,i)=>{const e=estrelasDe(i);tot+=e;const b=document.createElement('button');b.className=(e===3?'f3':feitas.has(chave(i))?'f':'')+(i===missao?' a':'');b.title=(i+1)+'. '+m.t+(e?' · '+'⭐'.repeat(e):'');b.onclick=()=>escolherMissao(i);t.appendChild(b)});
   const s=document.createElement('span');s.className='tot';s.textContent=`⭐ ${tot} de ${MISSOES.length*3}`;t.appendChild(s)}
 function mostrarMissao(){   // faixa grande no alto: ícone, "Missão k de n", nome, enunciado e dica
+  atualizarPixels();
   const m=MISSOES[missao];$('#mDicaBox').hidden=true;desenharTrilha();
   if(!m){$('#mIcone').textContent='🎨';$('#mTit').textContent='Modo livre';$('#mNome').textContent='Faça o que quiser!';$('#mTexto').textContent='Monte os blocos e aperte ▶. Para uma tarefa, abra 📋 Missões.';return}
   $('#mIcone').textContent=feitas.has(chave(missao))?'✅':m.i;$('#mTit').textContent=`Missão ${missao+1} de ${MISSOES.length}`;$('#mNome').innerHTML='';$('#mNome').append(m.t);if(estrelasDe(missao))$('#mNome').insertAdjacentHTML('beforeend',htmlEstrelas(estrelasDe(missao)));$('#mTexto').textContent=m.d;$('#mDicaBox').textContent='💡 '+m.dica}
@@ -988,7 +1005,7 @@ function desenharDuelo(cv2,m,q,cor,nome){   // uma mesa pequena (10 px por cm) n
 
 // ----- fluxo -----
 function aplicarMesaDuelo(){const m=DUELOS[duelo.m];LAB=null;alvoTraco=null;alvoTampa=m.alvos[0];S.tool='empurrador';atualizarFerr();limparMesa();S.rosto='NEUTRO';$('#res').className='';$('#res').textContent='';render()}
-function faixaDuelo(){const m=DUELOS[duelo.m];$('#trilha').innerHTML='';$('#mDicaBox').hidden=true;$('#mIcone').textContent='⚔️';
+function faixaDuelo(){atualizarPixels();const m=DUELOS[duelo.m];$('#trilha').innerHTML='';$('#mDicaBox').hidden=true;$('#mIcone').textContent='⚔️';
   $('#mTit').textContent='Duelo · rodada '+duelo.rodada+' · placar '+duelo.placar[0]+' × '+duelo.placar[1];$('#mNome').textContent=m.t;$('#mTexto').textContent=m.d+' Testem com o ▶ à vontade. Quando estiverem prontos, apertem ✅ PRONTO.'}
 function montarEquipe(i){duelo.vez=i;const e=duelo.eq[i];
   try{Blockly.serialization.workspaces.load(e.json||PROG_INICIAL,ws)}catch(x){Blockly.serialization.workspaces.load(PROG_INICIAL,ws)}
@@ -1167,6 +1184,44 @@ function mostrarFimOnline(st){if(st.venc===null)return;duelo.placar=st.placar.sl
   $('#dResultado').hidden=false;$('#dMsg').textContent='Fim!';$('#dTexto').textContent=textoVenc(duelo.venc);atualizarPlacar();
   if(net.tocou!==st.rodada){net.tocou=st.rodada;tocar(duelo.venc===null||duelo.venc===-1?'TRISTE':'VITORIA');falar(textoVenc(duelo.venc).replace(/[🏆🤝]/gu,''))}}
 $('#dCriarOn').onclick=criarOnline;$('#dEntrarOn').onclick=entrarOnline;$('#dSair0').onclick=sairDuelo;
+
+
+// ===== Editor de pixels (Nível 6): o aluno pinta a grade 5 x 4 e o app gera os blocos (pegar o pincel, pintar coluna/linha, guardar) =====
+// Os blocos gerados são os mesmos do modo pincel: cada cor vira UMA pegada (o menor número possível). Nas missões com limite de pegadas o botão some (o planejamento é a missão).
+const PX_COLS=Math.round((ZONA.x1-ZONA.x0)/CASA),PX_LINS=Math.round((ZONA.y1-ZONA.y0)/CASA);
+const px={cor:'vermelho',g:Array.from({length:PX_LINS},()=>Array(PX_COLS).fill(null)),pintando:false};
+try{const g=JSON.parse(localStorage.getItem('lite-pixels')||'null');if(g&&g.length===PX_LINS&&g.every(l=>l.length===PX_COLS&&l.every(c=>c===null||PINCEIS.includes(c))))px.g=g}catch(e){}
+function atualizarPixels(){const m=missao>=0?MISSOES[missao]:null;$('#btnPixels').hidden=!(nivel===6)||duelo.ativo||!!(m&&m.maxPegadas)}
+function desenharPixels(){
+  const pal=$('#pxPal');if(!pal.children.length){[...PINCEIS,null].forEach(c=>{const b=document.createElement('button');b.className='px-cor';b.style.background=c?CORES[c]:'#eceff1';b.style.color=c?'#fff':'#14211F';b.textContent=c?'':'🧽';
+    b.title=c?'Pincel '+c:'Borracha (apaga o pixel)';b.setAttribute('role','radio');b.dataset.c=c||'';b.onclick=()=>{px.cor=c;desenharPixels()};pal.appendChild(b)})}
+  [...pal.children].forEach(b=>{const sel=(b.dataset.c||null)===px.cor;b.classList.toggle('sel',sel);b.setAttribute('aria-checked',String(sel))});
+  const gr=$('#pxGrade');if(!gr.children.length)for(let l=0;l<PX_LINS;l++)for(let c=0;c<PX_COLS;c++){const b=document.createElement('button');b.className='px-cel';b.dataset.c=c;b.dataset.l=l;b.setAttribute('aria-label','coluna '+(c+1)+' linha '+(l+1));gr.appendChild(b)}
+  [...gr.children].forEach(b=>{const v=px.g[+b.dataset.l][+b.dataset.c];b.style.background=v?CORES[v]:'#fff'});
+  const n=pixelsDoDesenho();$('#pxInfo').textContent=n.total?`${n.total} pixel(s), ${n.cores.length} cor(es): o Dummy vai pegar o pincel ${n.cores.length} vez(es) e vão ser ${n.blocos} blocos.`:'Escolha uma cor e toque nos quadradinhos.';
+  try{localStorage.setItem('lite-pixels',JSON.stringify(px.g))}catch(e){}}
+function pixelsDoDesenho(){const por={};let total=0;px.g.forEach((lin,l)=>lin.forEach((c,k)=>{if(c){(por[c]=por[c]||[]).push([k+1,l+1]);total++}}));
+  const cores=PINCEIS.filter(c=>por[c]);return{por,cores,total,blocos:total+2*cores.length}}
+function blocosDoDesenho(){const {por,cores}=pixelsDoDesenho(),lista=[];   // uma pegada por cor; dentro da cor, linha por linha
+  cores.forEach(c=>{lista.push({type:'l_pincel',fields:{COR:c}});por[c].forEach(([col,lin])=>lista.push({type:'l_pixel',fields:{COL:''+col,LIN:''+lin}}));lista.push({type:'l_guardar'})});
+  let nx=null;for(let i=lista.length-1;i>=0;i--){const b={...lista[i]};if(nx)b.next={block:nx};nx=b}return nx}
+function pintarCel(el){if(!el||!el.classList.contains('px-cel'))return;const l=+el.dataset.l,c=+el.dataset.c;if(px.g[l][c]===px.cor)return;px.g[l][c]=px.cor;desenharPixels()}
+const gradePx=$('#pxGrade');
+gradePx.addEventListener('pointerdown',e=>{e.preventDefault();px.pintando=true;pintarCel(e.target)});
+gradePx.addEventListener('pointermove',e=>{if(px.pintando)pintarCel(document.elementFromPoint(e.clientX,e.clientY))});
+addEventListener('pointerup',()=>px.pintando=false);addEventListener('pointercancel',()=>px.pintando=false);
+function aplicarBlocosPixels(acrescentar){
+  const cadeia=blocosDoDesenho();if(!cadeia){$('#pxMsg').className='res';$('#pxMsg').textContent='Pinte pelo menos um quadradinho antes.';return}
+  let estado;
+  if(acrescentar){estado=Blockly.serialization.workspaces.save(ws);const raiz=(estado.blocks&&estado.blocks.blocks||[]).find(b=>b.type==='l_inicio');
+    if(!raiz){$('#pxMsg').textContent='Não achei o bloco ▶ começar.';return}
+    let b=raiz;while(b.next&&b.next.block)b=b.next.block;b.next={block:cadeia}}
+  else estado={blocks:{languageVersion:0,blocks:[{type:'l_inicio',x:20,y:16,deletable:false,next:{block:cadeia}}]}};
+  Blockly.serialization.workspaces.load(estado,ws);mostrarComandos();salvar();$('#pxMsg').textContent='';$('#dlgPixels').close();aba('b');
+  $('#res').className='';$('#res').textContent='Blocos prontos! Aperte o ▶ para o Dummy pintar.'}
+$('#btnPixels').onclick=()=>{$('#pxMsg').textContent='';desenharPixels();$('#dlgPixels').showModal()};
+$('#pxLimpar').onclick=()=>{px.g.forEach(l=>l.fill(null));desenharPixels()};
+$('#pxGerar').onclick=()=>aplicarBlocosPixels(false);$('#pxAcrescentar').onclick=()=>aplicarBlocosPixels(true);
 
 // ===== App instalável (PWA): funciona offline depois de aberto uma vez =====
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
