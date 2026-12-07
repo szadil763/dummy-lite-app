@@ -253,6 +253,8 @@ if(typeof Blockly==='undefined'){
     <label for="inEqA">Nome da equipe 1</label><input type="text" id="inEqA" maxlength="20" autocomplete="off">
     <label for="inEqB">Nome da equipe 2</label><input type="text" id="inEqB" maxlength="20" autocomplete="off">
     <div class="linha" style="margin-top:12px"><button class="btn principal" id="dComecar">⚔️ Começar (os dois neste aparelho)</button><button class="btn pequeno" id="dSair">Cancelar</button></div>
+    <div class="linha" style="margin-top:10px"><button class="btn principal" id="dContraDummy">🤖 Aluno × Dummy (a equipe 1 joga contra o computador)</button>
+      <label class="dica">Dummy <select id="dNivelDummy" class="btn pequeno"><option value="6">iniciante (devagar)</option><option value="2" selected>esperto</option><option value="0">campeão</option></select></label></div>
     <details id="dOnline" style="margin-top:14px"><summary>🌐 Duelo em dois aparelhos (precisa de internet)</summary>
       <p class="dica">Cada equipe usa o seu aparelho. Uma equipe <b>cria</b> o duelo (com a missão escolhida acima) e passa o <b>código</b>; a outra <b>entra</b> com ele. Use só apelido, nunca nome verdadeiro.</p>
       <label for="inEqMeu">Nome da sua equipe</label><input type="text" id="inEqMeu" maxlength="20" autocomplete="off" placeholder="ex.: Onças">
@@ -971,6 +973,19 @@ const DUELOS=[
  {i:'↔️',t:'Ida e volta',d:'Uma tampinha vai para a direita e a outra para a esquerda. As duas precisam chegar!',tampas:[[9,7],[21,15]],alvos:[[21,7],[9,15]]},
  {i:'🥤🥤🥤',t:'Três em fila',d:'Levem as três tampinhas até os alvos. Dá para repetir blocos!',tampas:[[9,7],[9,11],[9,15]],alvos:[[21,7],[21,11],[21,15]]},
  {i:'📏',t:'Distâncias diferentes',d:'Cada tampinha anda uma distância diferente: a de baixo anda menos que a de cima.',tampas:[[9,7],[9,15]],alvos:[[15,7],[21,15]]}];
+// Programas do Dummy no duelo contra o computador (um por missão, na mesma ordem de DUELOS; todos conferidos em tests/teste_duelo_navegador.js).
+const PRE_DUELO=['mover 5 3','mover 5 7','ponta descer','linha 17 7'];
+const SOL_DUELO=[
+ PRE_DUELO,
+ ['mover 5 3','mover 13 3','ponta descer','linha 13 11'],
+ ['mover 5 3','mover 25 7','ponta descer','linha 13 7'],
+ [...PRE_DUELO,'mover 5 15','linha 17 15'],
+ [...PRE_DUELO,'mover 19.5 3','linha 19.5 12.5'],
+ ['mover 5 3','ponta descer','linha 13 11'],
+ ['mover 5 3','mover 13 19','ponta descer','linha 13 9.5'],
+ [...PRE_DUELO,'mover 25 15','linha 11.5 15'],
+ [...PRE_DUELO,'mover 5 11','linha 17 11','mover 5 15','linha 17 15'],
+ ['mover 5 3','mover 5 7','ponta descer','linha 13 7','mover 5 15','linha 17 15']];
 const EQ_COR=['#1d4ed8','#d94a07'],MAX_DUELO_S=300,DT_DUELO=.05,TOL_ALVO=2;
 const duelo={ativo:false,m:0,eq:[{nome:'Equipe A'},{nome:'Equipe B'}],vez:0,placar:[0,0],rodada:1,guardado:null,venc:undefined,raf:0};
 const fmtS=t=>t.toFixed(1).replace('.',',')+' s';
@@ -1025,18 +1040,22 @@ function montarEquipe(i){duelo.vez=i;const e=duelo.eq[i];
   if(!ws.getTopBlocks(false).some(b=>b.type==='l_inicio'))Blockly.serialization.workspaces.load(PROG_INICIAL,ws);
   mostrarComandos();aplicarMesaDuelo();faixaDuelo();
   const b=$('#barraDuelo');b.hidden=false;b.style.background=EQ_COR[i];$('#bdTitulo').textContent='⚔️ '+e.nome+' está montando';
-  $('#bdInfo').textContent=i===0?'A outra equipe não olha!':'Agora é a vez de vocês. A outra equipe não olha!';aba('b')}
+  $('#bdInfo').textContent=duelo.vsDummy?'Monte o programa para vencer o Dummy!':i===0?'A outra equipe não olha!':'Agora é a vez de vocês. A outra equipe não olha!';aba('b')}
 function abrirDuelo(){const l=$('#dMissoes');l.innerHTML='';$('#dFase0').hidden=true;$('#dOnline').hidden=!nuvemOk();$('#dOnMsg').textContent='';
   DUELOS.forEach((m,k)=>{const b=document.createElement('button');b.className='missao'+(k===duelo.m?' sel':'');b.innerHTML=`<span class="ic">${m.i}</span><b>${m.t}</b>`;b.title=m.d;b.onclick=()=>{duelo.m=k;[...l.children].forEach((c,j)=>c.classList.toggle('sel',j===k));$('#dDesc').textContent=m.d};l.appendChild(b)});
-  $('#dDesc').textContent=DUELOS[duelo.m].d;$('#inEqA').value=duelo.eq[0].nome;$('#inEqB').value=duelo.eq[1].nome;
+  $('#dDesc').textContent=DUELOS[duelo.m].d;$('#inEqA').value=duelo.eq[0].nome;$('#inEqB').value=duelo.vsDummy?'Equipe B':duelo.eq[1].nome;
   $('#dFase1').hidden=false;$('#dFase2').hidden=true;if(!$('#dlgDuelo').open)$('#dlgDuelo').showModal()}
-function comecarDuelo(){
+function comecarDuelo(){duelo.vsDummy=false;
   duelo.eq[0].nome=($('#inEqA').value.trim()||'Equipe A').slice(0,20);duelo.eq[1].nome=($('#inEqB').value.trim()||'Equipe B').slice(0,20);
   if(!duelo.ativo){duelo.guardado=Blockly.serialization.workspaces.save(ws);duelo.ativo=true;duelo.placar=[0,0];duelo.rodada=1;ws.updateToolbox(toolboxDe(BLOCOS_DUELO));abrirPaleta()}
   duelo.eq.forEach(e=>{e.json=null;e.cmds=null});missao=-1;$('#dlgDuelo').close();montarEquipe(0)}
+function contraDummy(){   // a equipe 2 passa a ser o computador, que sempre usa a solução pronta da missão (com uma espera no começo nos níveis mais fáceis)
+  comecarDuelo();duelo.vsDummy=true;const sol=SOL_DUELO[duelo.m],espera=+$('#dNivelDummy').value;
+  duelo.eq[1].nome='Dummy 🤖';duelo.eq[1].cmds=espera?['esperar '+espera,...sol]:sol.slice();duelo.eq[1].blocos=sol.length;
+}
 function sairDuelo(){if(net){clearInterval(net.timer);net=null}
   if(!duelo.ativo){$('#dlgDuelo').close();return}
-  cancelAnimationFrame(duelo.raf);duelo.ativo=false;$('#barraDuelo').hidden=true;
+  cancelAnimationFrame(duelo.raf);duelo.ativo=false;if(duelo.vsDummy)duelo.eq[1].nome='Equipe B';duelo.vsDummy=false;$('#barraDuelo').hidden=true;
   try{Blockly.serialization.workspaces.load(duelo.guardado,ws)}catch(e){Blockly.serialization.workspaces.load(PROG_INICIAL,ws)}
   if($('#dlgDuelo').open)$('#dlgDuelo').close();mudarNivel(nivel)}
 function prontoDuelo(){
@@ -1045,10 +1064,11 @@ function prontoDuelo(){
   if(net)return entregarOnline(cmds);
   const e=duelo.eq[duelo.vez];e.json=Blockly.serialization.workspaces.save(ws);e.cmds=cmds.map(k=>k.c);e.blocos=ws.getAllBlocks(false).filter(b=>b.type!=='l_inicio').length;
   S.parar=true;atual++;$('#btnExec').disabled=false;
+  if(duelo.vsDummy)return abrirCorrida(true);
   if(duelo.vez===0){$('#res').className='ok';$('#res').textContent=e.nome+' está pronta! Passem o aparelho para '+duelo.eq[1].nome+'.';montarEquipe(1)}
   else abrirCorrida(true)}
 function abrirCorrida(nova){
-  $('#dArbitro').hidden=$('#dRever').hidden=$('#dNova').hidden=!!net;$('#dReal').hidden=!('serial' in navigator)||!!net;atualizarReal();$('#dLargada').textContent=net?'🏁 LARGADA (qualquer equipe)':'🏁 LARGADA';
+  $('#dArbitro').hidden=$('#dRever').hidden=$('#dNova').hidden=!!net;$('#dReal').hidden=!('serial' in navigator)||!!net||duelo.vsDummy;atualizarReal();$('#dLargada').textContent=net?'🏁 LARGADA (qualquer equipe)':'🏁 LARGADA';
   $('#barraDuelo').hidden=true;const m=DUELOS[duelo.m];duelo.sim=duelo.eq.map(e=>simularDuelo(e.cmds,m));if(nova)duelo.venc=undefined;atualizarPlacar();
   $('#dFase1').hidden=true;$('#dFase2').hidden=false;
   [0,1].forEach(i=>{$('#dNome'+i).textContent=duelo.eq[i].nome;$('#dNome'+i).style.color=EQ_COR[i];$('#dEst'+i).textContent=duelo.eq[i].blocos+' blocos';desenharDuelo($('#dCv'+i),m,duelo.sim[i].frames[0],EQ_COR[i],duelo.eq[i].nome)});
@@ -1086,7 +1106,7 @@ function mostrarResultado(){$('#dResultado').hidden=false;$('#dMsg').textContent
   if(duelo.venc===undefined)definirVenc(vencedor());else{$('#dTexto').textContent=textoVenc(duelo.venc);atualizarPlacar()}
   tocar(duelo.venc===null||duelo.venc===-1?'TRISTE':'VITORIA');falar(textoVenc(duelo.venc).replace(/[🏆🤝]/gu,''))}
 $('#btnDuelo').onclick=()=>{if(net){if(!confirm('Sair do duelo em dois aparelhos?'))return;sairDuelo()}abrirDuelo()};
-$('#dComecar').onclick=comecarDuelo;$('#dLargada').onclick=largada;$('#bdPronto').onclick=prontoDuelo;$('#bdSair').onclick=()=>{if(confirm('Sair do duelo?'))sairDuelo()};$('#dSair').onclick=sairDuelo;$('#dSair2').onclick=sairDuelo;
+$('#dComecar').onclick=comecarDuelo;$('#dContraDummy').onclick=contraDummy;$('#dLargada').onclick=largada;$('#bdPronto').onclick=prontoDuelo;$('#bdSair').onclick=()=>{if(confirm('Sair do duelo?'))sairDuelo()};$('#dSair').onclick=sairDuelo;$('#dSair2').onclick=sairDuelo;
 $('#dArbA').onclick=()=>definirVenc(0);$('#dArbB').onclick=()=>definirVenc(1);$('#dArbE').onclick=()=>definirVenc(-1);
 $('#dRever').onclick=()=>abrirCorrida(false);
 $('#dOutra').onclick=()=>{if(net){chamar('duelo_outra',{p_rodada:duelo.rodada}).then(aplicarEstado).catch(e=>{$('#dMsg').textContent='Sem internet: '+e.message});return}
