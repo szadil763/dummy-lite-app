@@ -254,7 +254,7 @@ if(typeof Blockly==='undefined'){
     <label for="inEqB">Nome da equipe 2</label><input type="text" id="inEqB" maxlength="20" autocomplete="off">
     <div class="linha" style="margin-top:12px"><button class="btn principal" id="dComecar">⚔️ Começar (os dois neste aparelho)</button><button class="btn pequeno" id="dSair">Cancelar</button></div>
     <div class="linha" style="margin-top:10px"><button class="btn principal" id="dContraDummy">🤖 Aluno × Dummy (a equipe 1 joga contra o computador)</button>
-      <label class="dica">Dummy <select id="dNivelDummy" class="btn pequeno"><option value="6">iniciante (devagar)</option><option value="2" selected>esperto</option><option value="0">campeão</option></select></label></div>
+      <label class="dica">Dummy <select id="dNivelDummy" class="btn pequeno"><option value="3">iniciante (vai devagarinho, de 3 em 3 cm)</option><option value="6" selected>esperto (empurra em etapas de 6 cm)</option><option value="0">campeão (empurra direto)</option></select></label></div>
     <details id="dOnline" style="margin-top:14px"><summary>🌐 Duelo em dois aparelhos (precisa de internet)</summary>
       <p class="dica">Cada equipe usa o seu aparelho. Uma equipe <b>cria</b> o duelo (com a missão escolhida acima) e passa o <b>código</b>; a outra <b>entra</b> com ele. Use só apelido, nunca nome verdadeiro.</p>
       <label for="inEqMeu">Nome da sua equipe</label><input type="text" id="inEqMeu" maxlength="20" autocomplete="off" placeholder="ex.: Onças">
@@ -986,6 +986,13 @@ const SOL_DUELO=[
  [...PRE_DUELO,'mover 25 15','linha 11.5 15'],
  [...PRE_DUELO,'mover 5 11','linha 17 11','mover 5 15','linha 17 15'],
  ['mover 5 3','mover 5 7','ponta descer','linha 13 7','mover 5 15','linha 17 15']];
+// Estilos do Dummy: o campeão empurra direto; os outros quebram cada empurrão em trechos e levantam a ponta entre eles (como quem confere o caminho). Trecho de 3 cm = iniciante, 6 cm = esperto.
+function estiloDummy(sol,trecho){if(!trecho)return sol.slice();const out=[];let x=5,y=3;
+  for(const c of sol){const q=c.split(' ');
+    if(q[0]==='linha'){const X=+q[1],Y=+q[2],n=Math.max(1,Math.ceil(Math.hypot(X-x,Y-y)/trecho-1e-9));
+      for(let k=1;k<=n;k++){out.push('linha '+ +(x+(X-x)*k/n).toFixed(2)+' '+ +(y+(Y-y)*k/n).toFixed(2));if(k<n)out.push('ponta subir','ponta descer')}x=X;y=Y}
+    else{if(q[0]==='mover'){x=+q[1];y=+q[2]}out.push(c)}}
+  return out}
 const EQ_COR=['#1d4ed8','#d94a07'],MAX_DUELO_S=300,DT_DUELO=.05,TOL_ALVO=2;
 const duelo={ativo:false,m:0,eq:[{nome:'Equipe A'},{nome:'Equipe B'}],vez:0,placar:[0,0],rodada:1,guardado:null,venc:undefined,raf:0};
 const fmtS=t=>t.toFixed(1).replace('.',',')+' s';
@@ -1051,7 +1058,7 @@ function comecarDuelo(){duelo.vsDummy=false;
   duelo.eq.forEach(e=>{e.json=null;e.cmds=null});missao=-1;$('#dlgDuelo').close();montarEquipe(0)}
 function contraDummy(){   // a equipe 2 passa a ser o computador, que sempre usa a solução pronta da missão (com uma espera no começo nos níveis mais fáceis)
   comecarDuelo();duelo.vsDummy=true;const sol=SOL_DUELO[duelo.m],espera=+$('#dNivelDummy').value;
-  duelo.eq[1].nome='Dummy 🤖';duelo.eq[1].cmds=espera?['esperar '+espera,...sol]:sol.slice();duelo.eq[1].blocos=sol.length;
+  duelo.eq[1].nome='Dummy 🤖';duelo.eq[1].cmds=estiloDummy(sol,espera);duelo.eq[1].blocos=duelo.eq[1].cmds.length;
 }
 function sairDuelo(){if(net){clearInterval(net.timer);net=null}
   if(!duelo.ativo){$('#dlgDuelo').close();return}
