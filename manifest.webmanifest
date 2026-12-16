@@ -1,6 +1,6 @@
 {
-  "name": "Dummy Lite: desenhar e programar",
-  "short_name": "Dummy Lite",
+  "name": "Sapienza Dummy Lite: desenhar e programar",
+  "short_name": "Sapienza Dummy Lite",
   "description": "Programe com blocos um braço que desenha figuras e empurra tampinhas.",
   "lang": "pt-BR",
   "start_url": "./simulador.html",
