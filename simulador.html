@@ -357,7 +357,10 @@ function render(){
   g.fillStyle='#d94a07';g.font='bold 14px sans-serif';g.fillText('▶ começo',tx(INICIO[0])-24,ty(INICIO[1])+22);
   if(alvoTampa){g.strokeStyle='#d94a07';g.lineWidth=3;g.setLineDash([6,5]);for(const a of [alvoTampa,...alvosExtra]){g.beginPath();g.arc(tx(a[0]),ty(a[1]),R_TAMPA*PX+4,0,7);g.stroke()}g.setLineDash([])}
   if(alvoTraco){g.strokeStyle='rgba(217,74,7,.55)';g.lineWidth=5;g.setLineDash([8,7]);alvoTraco.forEach(s=>{g.beginPath();g.moveTo(tx(s[0]),ty(s[1]));g.lineTo(tx(s[2]),ty(s[3]));g.stroke()});g.setLineDash([])}
-  g.lineCap='round';tracos.forEach(s=>{g.strokeStyle=s[4]?CORES[s[4]]:'#1d3fbf';g.lineWidth=s[4]?10:3;g.beginPath();g.moveTo(tx(s[0]),ty(s[1]));g.lineTo(tx(s[2]),ty(s[3]));g.stroke()});
+  // Pixel pintado: quando a cobertura passa do mesmo limite que a missão usa (60%), a casa inteira aparece cheia, como no desenho original (o zigue-zague sozinho deixava vãos brancos).
+  if(tracos.some(g=>g[4]))try{const cb=cobertura();for(const k in cb){const [c,l]=k.split(',').map(Number);if(c<1||c>5||l<1||l>4)continue;let melhor=null,mv=0;for(const cor in cb[k])if(cb[k][cor]>mv){mv=cb[k][cor];melhor=cor}
+    if(melhor&&mv>=.6*L_PIXEL){const xa=tx(ZONA.x0+(c-1)*CASA),xb=tx(ZONA.x0+c*CASA),ya=ty(ZONA.y1-(l-1)*CASA),yb=ty(ZONA.y1-l*CASA);g.fillStyle=CORES[melhor];g.fillRect(Math.min(xa,xb)+1,Math.min(ya,yb)+1,Math.abs(xb-xa)-2,Math.abs(yb-ya)-2)}}}catch(e){}
+  g.lineCap='round';tracos.forEach(s=>{g.strokeStyle=s[4]?CORES[s[4]]:'#1d3fbf';g.lineWidth=s[4]?12:3;g.beginPath();g.moveTo(tx(s[0]),ty(s[1]));g.lineTo(tx(s[2]),ty(s[3]));g.stroke()});
   tampas.forEach(t=>{g.fillStyle='#c0392b';g.strokeStyle='#7b241c';g.lineWidth=2;g.beginPath();g.arc(tx(t.x),ty(t.y),R_TAMPA*PX,0,7);g.fill();g.stroke();g.fillStyle='#e6786b';g.beginPath();g.arc(tx(t.x),ty(t.y),R_TAMPA*PX*.55,0,7);g.fill()});
   desenharRack(g);desenharCaixa(g);
   const c=cotovelo(S.x,S.y)||[M.baseX,M.baseY-M.L1],tr=performance.now()<tremorAte?Math.sin(performance.now()/16)*5:0;   // tr: o braço treme ao bater
